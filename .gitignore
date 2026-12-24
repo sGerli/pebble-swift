@@ -1,0 +1,6 @@
+__pycache__/
+.pytest_cache/
+.build/
+build/
+.lock-waf*
+Tests/emulator/out/
