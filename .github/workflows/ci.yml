@@ -1,0 +1,87 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  SWIFT_VERSION: 6.4.4
+  PEBBLE_TOOL_VERSION: 5.5.1
+  PEBBLE_SDK_VERSION: "4.44"
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: tools
+            run: pytest -n auto Tests/tools
+          - name: emulators
+            run: python Tests/emulator/run.py
+    name: ${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/swift
+            ~/.local/share/pebble-sdk/SDKs
+          key: linux-${{ env.SWIFT_VERSION }}-${{ env.PEBBLE_TOOL_VERSION }}-${{ env.PEBBLE_SDK_VERSION }}
+      - name: Install Swift
+        run: |
+          if [ ! -x ~/swift/usr/bin/swiftc ]; then
+            mkdir -p ~/swift
+            curl -fsSL "https://download.swift.org/swift-$SWIFT_VERSION-release/ubuntu2404/swift-$SWIFT_VERSION-RELEASE/swift-$SWIFT_VERSION-RELEASE-ubuntu24.04.tar.gz" |
+              tar xz -C ~/swift --strip-components=1
+          fi
+          echo "$HOME/swift/usr/bin" >> "$GITHUB_PATH"
+      - name: Install the Pebble SDK
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq libsdl2-2.0-0 libpixman-1-0 libglib2.0-0t64
+          pip install -q "pebble-tool==$PEBBLE_TOOL_VERSION" pytest pytest-xdist
+          [ -e ~/.local/share/pebble-sdk/SDKs/current ] || pebble sdk install "$PEBBLE_SDK_VERSION"
+      - name: Test
+        run: ${{ matrix.run }}
+      - uses: actions/upload-artifact@v4
+        if: failure() && matrix.name == 'emulators'
+        with:
+          name: emulators
+          path: |
+            Tests/emulator/out/*.log
+            Tests/emulator/out/*.png
+
+  macos:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    # Until it passes for the first time.
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install Swift
+        run: |
+          curl -fsSL -o swift.pkg "https://download.swift.org/swift-$SWIFT_VERSION-release/xcode/swift-$SWIFT_VERSION-RELEASE/swift-$SWIFT_VERSION-RELEASE-osx.pkg"
+          installer -pkg swift.pkg -target CurrentUserHomeDirectory
+          echo "SWIFTC=$HOME/Library/Developer/Toolchains/swift-$SWIFT_VERSION-RELEASE.xctoolchain/usr/bin/swiftc" >> "$GITHUB_ENV"
+      - name: Install the Pebble SDK
+        run: |
+          pip install -q "pebble-tool==$PEBBLE_TOOL_VERSION" pytest pytest-xdist
+          pebble sdk install "$PEBBLE_SDK_VERSION"
+      - name: Test
+        run: pytest -n auto Tests/tools/test_build.py
