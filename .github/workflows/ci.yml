@@ -68,8 +68,6 @@ jobs:
   macos:
     runs-on: macos-latest
     timeout-minutes: 45
-    # Until it passes for the first time.
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
