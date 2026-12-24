@@ -8,6 +8,7 @@ nonisolated(unsafe) var closed = 0
 nonisolated(unsafe) var round = 0
 nonisolated(unsafe) var heapBefore = 0
 nonisolated(unsafe) var second: Window?
+nonisolated(unsafe) var bottom: Window?
 
 final class CountedLayer: Layer {
   deinit { layersFreed += 1 }
@@ -75,6 +76,7 @@ func tryLayers(_ window: Window) {
 @main struct Windows: PebbleApp {
   func launch() {
     let window = Window()
+    bottom = window
     window.backgroundColor = .black
     check("window colour", window.backgroundColor == .black)
     check("window bounds", window.bounds.size.w >= 144 && window.bounds.origin == GPoint(x: 0, y: 0))
@@ -121,7 +123,33 @@ func again() {
       if round < 20 { return again() }
       check("20 times", closed == 21 && windowsFreed == 21 && layersFreed == 42)
       check("heap does not grow", heap_bytes_used() == heapBefore)
-      done()
+      reopen()
+    }
+  }
+}
+
+/// A window that opens itself again when it is closed.
+func reopen() {
+  windowsFreed = 0
+  do {
+    let window = Window()
+    let token = Token()
+    window.onClose = {
+      window.push(animated: false)
+      withExtendedLifetime(token) {}
+    }
+    window.push(animated: false)
+    second = window
+  }
+  after(100) { _ in
+    popSecond(animated: false)
+    after(100) { _ in
+      check("open again", window_stack_get_top_window() != bottom?.raw)
+      window_stack_pop(false)
+      after(100) { _ in
+        check("heap after opening again", heap_bytes_used() == heapBefore && windowsFreed == 1)
+        done()
+      }
     }
   }
 }

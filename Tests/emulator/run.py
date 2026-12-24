@@ -110,7 +110,9 @@ class Emulator:
                 elif kind == "FAIL":
                     failed.append(name)
                 elif kind == "WANT":
-                    self.pebble("emu-button", "click", name, timeout=TIMEOUT)
+                    duration = "1000" if name.startswith("long ") else "100"
+                    button = name.removeprefix("long ")
+                    self.pebble("emu-button", "click", button, "--duration", duration, timeout=TIMEOUT)
                 else:
                     problem = None if passed or failed else "checked nothing"
                     break

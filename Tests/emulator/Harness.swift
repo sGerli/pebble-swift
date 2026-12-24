@@ -18,7 +18,8 @@ private func report(_ kind: StaticString, _ name: StaticString) {
 
 func check(_ name: StaticString, _ ok: Bool) { report(ok ? "PASS " : "FAIL ", name) }
 
-/// Has the runner click a button: back, up, select or down.
+/// Has the runner click a button: back, up, select or down, or
+/// "long up" to hold it.
 func wantClick(_ button: StaticString) { report("WANT ", button) }
 
 /// Every check has run.

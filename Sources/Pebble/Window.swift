@@ -1,12 +1,14 @@
 /// A screen of the app. While pushed, the system keeps it; after that it is
 /// freed when nothing uses it any more.
 ///
-/// A handler that uses its own window has to capture it `[unowned window]`, or
-/// the two keep each other.
+/// A window drops its handlers when it closes, so they can use the window
+/// without keeping it forever. Set them again to push the same window again.
 public final class Window {
   public let raw: OpaquePointer
   private let root: Layer
   private var isKept = false
+  var buttons = noActions
+  private static let noActions = [ButtonActions](repeating: ButtonActions(), count: 4)
 
   public var onAppear: (() -> Void)?
   public var onDisappear: (() -> Void)?
@@ -57,9 +59,15 @@ public final class Window {
   }
 
   private func close() {
-    onClose?()
-    guard isKept else { return }
+    let onClose = onClose
+    let wasKept = isKept
+    self.onClose = nil
+    onAppear = nil
+    onDisappear = nil
+    buttons = Self.noActions
     isKept = false
-    Unmanaged.passUnretained(self).release()
+    // This may push the window again, which keeps it again.
+    onClose?()
+    if wasKept { Unmanaged.passUnretained(self).release() }
   }
 }
