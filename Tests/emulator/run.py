@@ -19,6 +19,10 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
+sys.path.insert(0, str(ROOT / "Tests"))
+
+import sdk  # noqa: E402
+
 APPS = HERE / "apps"
 OUT = HERE / "out"
 PLATFORMS = ["emery", "flint", "gabbro"]
@@ -159,6 +163,7 @@ def main():
         parser.error(f"no such app: {', '.join(sorted(unknown))}")
 
     OUT.mkdir(exist_ok=True)
+    sdk.unpack_waf(sdk.find() / "sdk-core/pebble/waf")
     problems = 0
     with ThreadPoolExecutor(os.cpu_count()) as pool:
         builds = dict(zip(apps, pool.map(lambda a: build(a, platforms), apps)))

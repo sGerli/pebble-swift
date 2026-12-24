@@ -11,24 +11,20 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "Tools"))
+sys.path[:0] = [str(ROOT / "Tools"), str(ROOT / "Tests")]
+
+import sdk  # noqa: E402
 
 SWIFTC = os.environ.get("SWIFTC") or shutil.which("swiftc")
 
 
-def sdk_root() -> Path:
-    for base in (
-        Path.home() / ".local/share/pebble-sdk",
-        Path.home() / "Library/Application Support/Pebble SDK",
-    ):
-        sdk = base / "SDKs/current"
-        if sdk.exists():
-            return sdk.resolve()
-    pytest.exit("No Pebble SDK found: run `pebble sdk install latest`", 2)
-
-
-SDK = sdk_root()
+SDK = sdk.find()
 TOOLCHAIN = SDK / "toolchain/arm-none-eabi/bin"
+
+
+def pytest_sessionstart(session):
+    if not hasattr(session.config, "workerinput"):  # not in pytest-xdist's workers
+        sdk.unpack_waf(SDK / "sdk-core/pebble/waf")
 
 
 def arm(tool: str) -> str:
