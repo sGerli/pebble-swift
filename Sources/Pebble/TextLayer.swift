@@ -48,6 +48,14 @@ public final class TextLayer: Layer {
     setNeedsDisplay()
   }
 
+  /// `format` is that of C's `strftime`: "%H:%M", "%a %d". The text is empty if
+  /// it does not fit.
+  public func setText(_ time: Time, format: StaticString) {
+    var tm = time.raw
+    if strftime(buffer, capacity + 1, format.cString, &tm) == 0 { buffer[0] = 0 }
+    setNeedsDisplay()
+  }
+
   /// For text that is a `String` already. Using `String` makes an app several
   /// kilobytes larger; the other forms do not.
   public func setText(string: String) {
