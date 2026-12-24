@@ -24,7 +24,7 @@ TOOLCHAIN = SDK / "toolchain/arm-none-eabi/bin"
 
 def pytest_sessionstart(session):
     if not hasattr(session.config, "workerinput"):  # not in pytest-xdist's workers
-        sdk.unpack_waf(SDK / "sdk-core/pebble/waf")
+        sdk.prepare()
 
 
 def arm(tool: str) -> str:

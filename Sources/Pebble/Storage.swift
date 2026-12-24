@@ -12,13 +12,30 @@ public enum Storage {
   }
 
   public static func string(_ key: UInt32) -> String? {
+    withStoredCString(key) { String(cString: $0) }
+  }
+
+  /// Cut to fit, like any `FixedString`.
+  public static func fixedString<let n: Int>(
+    _ key: UInt32, as type: FixedString<n>.Type = FixedString<n>.self
+  ) -> FixedString<n>? {
+    withStoredCString(key) {
+      var text = FixedString<n>()
+      text.append(cString: $0)
+      return text
+    }
+  }
+
+  private static func withStoredCString<Result>(
+    _ key: UInt32, _ body: (UnsafePointer<CChar>) -> Result
+  ) -> Result? {
     let size = Int(persist_get_size(key))
     guard size > 0 else { return nil }
     let buffer = UnsafeMutablePointer<CChar>.allocate(capacity: size)
     defer { buffer.deallocate() }
     guard persist_read_string(key, buffer, size) >= 0 else { return nil }
     buffer[size - 1] = 0
-    return String(cString: buffer)
+    return body(buffer)
   }
 
   @discardableResult
@@ -35,6 +52,13 @@ public enum Storage {
   @discardableResult
   public static func set(_ key: UInt32, _ value: String) -> Bool {
     guard value.utf8.count < Int(PERSIST_STRING_MAX_LENGTH), !value.utf8.contains(0) else { return false }
+    return value.withCString { persist_write_string(key, $0) >= 0 }
+  }
+
+  /// At most 255 bytes of UTF-8.
+  @discardableResult
+  public static func set<let n: Int>(_ key: UInt32, _ value: FixedString<n>) -> Bool {
+    guard value.utf8Count < Int(PERSIST_STRING_MAX_LENGTH) else { return false }
     return value.withCString { persist_write_string(key, $0) >= 0 }
   }
 

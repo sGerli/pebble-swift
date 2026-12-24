@@ -37,6 +37,14 @@ def test_text_builder_avoids_string(project):
     assert "_StringGuts" not in symbols
 
 
+def test_interpolation_avoids_string(project):
+    path = project(BUILDER.replace("{ $0.append(1) }", '("n = \\(window.bounds.size.w == 0 ? 0 : 7)")'))
+    assert "\\(" in (path / "src/swift/App.swift").read_text()
+    built(path)
+    symbols = subprocess.run([arm("nm"), elf(path)], check=True, capture_output=True, text=True).stdout
+    assert "_StringGuts" not in symbols
+
+
 def test_unused_classes_are_left_out(project):
     path = project(BUILDER)
     built(path)

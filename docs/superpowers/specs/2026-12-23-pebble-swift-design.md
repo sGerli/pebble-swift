@@ -106,6 +106,9 @@ it forever.
 
 **Text.** `setText` copies into a buffer the layer owns, with a fixed capacity
 of 64 bytes unless given. Longer text is cut at a character boundary.
+`FixedString<n>` is the recommended replacement for `String`: inline storage,
+string interpolation, no heap. The same label costs 4.4 KB with it and 19.6 KB
+with `String`.
 
 **Errors.** Out of memory logs the size requested before the app dies. Missing
 stored values are `nil`. A missing or old Swift compiler stops the build with

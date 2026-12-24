@@ -4,8 +4,8 @@ public struct TextBuffer {
   private let start: UnsafeMutablePointer<CChar>
   /// Bytes for text, without the zero at the end.
   private let capacity: Int
-  private var length = 0
-  private var isCut = false
+  var length = 0
+  var isCut = false
 
   init(_ start: UnsafeMutablePointer<CChar>, capacity: Int) {
     self.start = start
@@ -57,6 +57,10 @@ public struct TextBuffer {
       append(byte: UInt8(ascii: "0") + UInt8(truncatingIfNeeded: number.magnitude / unit % 10))
       unit /= 10
     }
+  }
+
+  public mutating func append<let n: Int>(_ text: FixedString<n>) {
+    text.withCString { append(cString: $0) }
   }
 
   mutating func append(string: String) {

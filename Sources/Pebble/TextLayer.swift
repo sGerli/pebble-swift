@@ -41,6 +41,17 @@ public final class TextLayer: Layer {
     setText { $0.append(text) }
   }
 
+  public func setText<let n: Int>(_ text: FixedString<n>) {
+    setText { $0.append(text) }
+  }
+
+  /// For text written in place, `setText("Steps: \(steps)")`: up to 127 bytes
+  /// of it. Use the form with a closure for more.
+  @_disfavoredOverload
+  public func setText(_ text: FixedString<128>) {
+    setText { $0.append(text) }
+  }
+
   public func setText(_ build: (inout TextBuffer) -> Void) {
     var text = TextBuffer(buffer, capacity: capacity)
     build(&text)
@@ -56,8 +67,8 @@ public final class TextLayer: Layer {
     setNeedsDisplay()
   }
 
-  /// For text that is a `String` already. Using `String` makes an app several
-  /// kilobytes larger; the other forms do not.
+  /// For text that is a `String` already. Using `String` makes an app about 15 KB
+  /// larger; the other forms do not.
   public func setText(string: String) {
     setText { $0.append(string: string) }
   }

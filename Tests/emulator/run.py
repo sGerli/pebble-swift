@@ -163,7 +163,7 @@ def main():
         parser.error(f"no such app: {', '.join(sorted(unknown))}")
 
     OUT.mkdir(exist_ok=True)
-    sdk.unpack_waf(sdk.find() / "sdk-core/pebble/waf")
+    sdk.prepare()
     problems = 0
     with ThreadPoolExecutor(os.cpu_count()) as pool:
         builds = dict(zip(apps, pool.map(lambda a: build(a, platforms), apps)))

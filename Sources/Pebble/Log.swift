@@ -16,3 +16,11 @@ public func log(
   pebble_swift_log_int(
     UInt8(APP_LOG_LEVEL_INFO.rawValue), file.cString, Int32(line), label.cString, Int32(value))
 }
+
+/// For `log("steps: \(steps)")`: up to 127 bytes.
+@_disfavoredOverload
+public func log(_ message: FixedString<128>, file: StaticString = #fileID, line: Int = #line) {
+  message.withCString {
+    pebble_swift_log(UInt8(APP_LOG_LEVEL_INFO.rawValue), file.cString, Int32(line), $0)
+  }
+}

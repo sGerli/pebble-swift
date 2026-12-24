@@ -31,9 +31,31 @@ public struct Graphics {
     _ text: StaticString, in rect: GRect, font: Font, color: GColor8,
     alignment: GTextAlignment = GTextAlignmentCenter
   ) {
+    draw(text.cString, rect, font, color, alignment)
+  }
+
+  public func text<let n: Int>(
+    _ text: FixedString<n>, in rect: GRect, font: Font, color: GColor8,
+    alignment: GTextAlignment = GTextAlignmentCenter
+  ) {
+    text.withCString { draw($0, rect, font, color, alignment) }
+  }
+
+  /// For text written in place, `text("\(steps)", in: ...)`: up to 127 bytes.
+  @_disfavoredOverload
+  public func text(
+    _ text: FixedString<128>, in rect: GRect, font: Font, color: GColor8,
+    alignment: GTextAlignment = GTextAlignmentCenter
+  ) {
+    text.withCString { draw($0, rect, font, color, alignment) }
+  }
+
+  private func draw(
+    _ text: UnsafePointer<CChar>, _ rect: GRect, _ font: Font, _ color: GColor8,
+    _ alignment: GTextAlignment
+  ) {
     graphics_context_set_text_color(raw, color)
-    graphics_draw_text(
-      raw, text.cString, font.raw, rect, GTextOverflowModeWordWrap, alignment, nil)
+    graphics_draw_text(raw, text, font.raw, rect, GTextOverflowModeWordWrap, alignment, nil)
   }
 
   public func draw(_ bitmap: Bitmap, in rect: GRect) {

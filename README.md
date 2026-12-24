@@ -20,8 +20,8 @@ import Pebble
 
 That is a complete watchface. It takes about 4 KB of the watch's memory.
 
-**Status:** early. Tested in the emulators, not yet on a watch. Developed on
-Linux; macOS is untested.
+**Status:** early. Tested in the emulators, not yet on a watch. Builds on Linux
+and macOS.
 
 ## Start
 
@@ -58,6 +58,7 @@ Resources, message keys and phone JavaScript work as in any Pebble project.
 | Drawing | `Graphics`, `Bitmap`, `Font`, `GColor8.red` and the other 64 |
 | Input | `window.onClick(.select) { }`, `window.onLongClick(.up) { }` |
 | Time | `Clock.everyMinute`, `Clock.everySecond`, `Clock.now` |
+| Text | `FixedString<32>`, `label.setText("\(n) steps")` |
 | Storage | `Storage.set(1, 42)`, `Storage.int(1)` |
 | Other | `Platform.isRound`, `log("message")` |
 
@@ -79,22 +80,32 @@ work in Swift.
 
 ## Good to know
 
-**`String` is expensive.** Setting the time with `setText(string:)` makes the
-app above 19 KB instead of 4. These do not use `String`:
+**Use `FixedString`, not `String`.** The same label takes 4.4 KB as a
+`FixedString` app and 19.6 KB as a `String` one. It looks much the same:
 
 ```swift
-label.setText("Hello")
-label.setText {
-  $0.append("Steps: ")
-  $0.append(steps)
-}
+label.setText("Steps: \(steps)")
+label.setText("\(hour):\(minute, digits: 2)")
+
+var name: FixedString<32> = "Lap \(lap)"
+name.append("!")
+Storage.set(1, name)
 ```
 
-**Text has a fixed capacity,** 64 bytes unless you give another:
-`TextLayer(frame: frame, capacity: 200)`. Longer text is cut after a whole
-character.
+The number is its size in bytes, with one for the end. Numbers, `StaticString`
+and other `FixedString`s can go in `\( )`. `log` and `Graphics.text` take them
+too. `String` still works where you ask for it: `setText(string:)`.
 
-**Strings compare by code point.** Swift's Unicode tables do not fit on the
+**Text that does not fit is cut** after a whole character. A `TextLayer` holds
+64 bytes unless you give another size: `TextLayer(frame: frame, capacity: 200)`.
+Text written straight into `setText("...\(n)")` can be 127 bytes long;
+`setText { $0.append(n) }` has no such limit.
+
+**Some of the standard library is missing.** `print`, `uppercased()` and
+`lowercased()` stop the build with `undefined reference`. Use `log("...")` in
+place of `print`.
+
+**`String`s compare by code point.** Swift's Unicode tables do not fit on the
 watch. "é" as one character does not equal "e" with a combining accent, and an
 emoji joined from several counts as several characters.
 
