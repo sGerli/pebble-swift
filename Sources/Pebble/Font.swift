@@ -9,9 +9,9 @@ public final class Font {
   }
 
   /// Loads a font resource. It is unloaded when nothing uses this any more.
-  public init(resource: UInt32) {
+  public init(resource: Int32) {
     key = nil
-    custom = fonts_load_custom_font(resource_get_handle(resource))
+    custom = fonts_load_custom_font(resource_get_handle(UInt32(bitPattern: resource)))
   }
 
   deinit {
