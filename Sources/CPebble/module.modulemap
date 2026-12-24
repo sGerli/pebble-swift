@@ -1,0 +1,4 @@
+module CPebble {
+  header "shim.h"
+  export *
+}
