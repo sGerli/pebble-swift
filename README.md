@@ -27,7 +27,7 @@ Linux; macOS is untested.
 
 1. Install Swift 6.4 or newer from [swift.org](https://swift.org/install). The
    Swift inside Xcode cannot build for the watch.
-2. Install the Pebble SDK:
+2. Install [uv](https://docs.astral.sh/uv/), and with it the Pebble SDK:
 
        uv tool install pebble-tool
        pebble sdk install latest

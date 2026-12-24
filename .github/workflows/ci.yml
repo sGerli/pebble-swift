@@ -52,7 +52,7 @@ jobs:
         run: |
           sudo apt-get update -q
           sudo apt-get install -yq libsdl2-2.0-0 libpixman-1-0 libglib2.0-0t64
-          pip install -q "pebble-tool==$PEBBLE_TOOL_VERSION" pytest pytest-xdist
+          pip install -q uv "pebble-tool==$PEBBLE_TOOL_VERSION" pytest pytest-xdist
           [ -e ~/.local/share/pebble-sdk/SDKs/current ] || pebble sdk install "$PEBBLE_SDK_VERSION"
       - name: Test
         run: ${{ matrix.run }}
@@ -81,7 +81,7 @@ jobs:
           echo "SWIFTC=$HOME/Library/Developer/Toolchains/swift-$SWIFT_VERSION-RELEASE.xctoolchain/usr/bin/swiftc" >> "$GITHUB_ENV"
       - name: Install the Pebble SDK
         run: |
-          pip install -q "pebble-tool==$PEBBLE_TOOL_VERSION" pytest pytest-xdist
+          pip install -q uv "pebble-tool==$PEBBLE_TOOL_VERSION" pytest pytest-xdist
           pebble sdk install "$PEBBLE_SDK_VERSION"
       - name: Test
         run: pytest -n auto Tests/tools/test_build.py
