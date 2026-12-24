@@ -15,3 +15,11 @@ public func pebbleAlignedAllocate(
   }
   return 0
 }
+
+// Dictionaries and sets ask for this once, to seed their hashes.
+@c(arc4random_buf)
+public func pebbleRandomBytes(_ bytes: UnsafeMutableRawPointer, _ count: Int) {
+  for i in 0..<count {
+    bytes.storeBytes(of: UInt8(truncatingIfNeeded: rand() >> 4), toByteOffset: i, as: UInt8.self)
+  }
+}
