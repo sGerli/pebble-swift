@@ -91,3 +91,23 @@ def test_absolute_movw_is_refused(tmp_path):
     run(arm("gcc"), "-mcpu=cortex-m3", "-mthumb", "-mslow-flash-data", "-Os", "-c", str(src), "-o", str(obj))
     with pytest.raises(UnsupportedRelocation, match=r"R_ARM_THM_MOVW_ABS_NC.*target"):
         clean(str(obj), arm("objcopy"))
+
+
+def test_unused_method_in_both_objects_links(tmp_path):
+    """Swift gives each object its own stub for a class's unused method. The
+    object that has the method, if one does, has to win."""
+    stub = """
+      .syntax unified; .thumb; .global method; .thumb_func
+      .section .text._swift_dead_method_stub,"ax"
+      method: udf #0
+    """
+    real = stub.replace("_swift_dead_method_stub", "method").replace("udf #0", "bx lr")
+    objects = []
+    for name, text in {"stub1": stub, "stub2": stub, "real": real}.items():
+        (tmp_path / f"{name}.s").write_text(text)
+        objects.append(str(tmp_path / f"{name}.o"))
+        run(arm("gcc"), "-mcpu=cortex-m3", "-c", str(tmp_path / f"{name}.s"), "-o", objects[-1])
+        clean(objects[-1], arm("objcopy"))
+    out = str(tmp_path / "out.elf")
+    run(arm("ld"), "-e", "method", *objects, "-o", out)
+    assert "bx\tlr" in run(arm("objdump"), "-d", "--disassemble=method", out)

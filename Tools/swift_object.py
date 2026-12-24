@@ -6,6 +6,8 @@ import subprocess
 SHT_SYMTAB = 2
 SHT_REL = 9
 SHF_ALLOC = 2
+STB_GLOBAL = 1
+STB_WEAK = 2
 
 # The watch moves an app by adding its load address to 32-bit words. It cannot
 # move an address that is split over two instructions.
@@ -66,12 +68,32 @@ def _rename_symbols(data, sections):
                 data[i] = ord("_")
 
 
+def _weaken_dead_methods(data, sections):
+    """Where a class's method is unused, Swift points it at a stub that stops the
+    app. The app and the library may both do that for the same method, or only
+    one of them: a weak symbol gives way to the other object's."""
+    (names,) = struct.unpack_from("<H", data, 50)
+    stubs = {
+        i
+        for i, section in enumerate(sections)
+        if data.startswith(b".text._swift_dead_method_stub\0", sections[names][4] + section[0])
+    }
+    for section in sections:
+        if section[1] != SHT_SYMTAB:
+            continue
+        for symbol in range(section[4], section[4] + section[5], 16):
+            info, _, index = struct.unpack_from("<BBH", data, symbol + 12)
+            if index in stubs and info >> 4 == STB_GLOBAL:
+                data[symbol + 12] = STB_WEAK << 4 | info & 0xF
+
+
 def clean(path, objcopy):
     with open(path, "rb") as f:
         data = bytearray(f.read())
     sections = _sections(data)
     _check_relocations(data, sections)
     _rename_symbols(data, sections)
+    _weaken_dead_methods(data, sections)
     with open(path, "wb") as f:
         f.write(data)
     subprocess.run(
