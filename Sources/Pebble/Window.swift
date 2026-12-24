@@ -8,6 +8,9 @@ public final class Window {
   private let root: Layer
   private var isKept = false
   var buttons: ButtonAction?
+  /// The system stops going back by itself for good once a window has had an
+  /// action for `.back`.
+  var hasTakenBack = false
 
   public var onAppear: (() -> Void)?
   public var onDisappear: (() -> Void)?

@@ -1,11 +1,12 @@
 import hashlib
 import json
 import os
+import shutil
 import struct
 import zipfile
 import zlib
 
-from conftest import SDK, build, built
+from conftest import ROOT, SDK, build, built
 
 ALL = ["aplite", "basalt", "chalk", "diorite", "emery", "flint", "gabbro"]
 
@@ -128,3 +129,19 @@ def test_sdk_untouched(project):
     before = fingerprint()
     built(project(APP))
     assert fingerprint() == before
+
+
+def test_new_build_tool_recompiles(project, tmp_path):
+    """An app has to get a fix in a new version's tools without `pebble clean`."""
+    package = tmp_path / "package"
+    for name in ("Sources", "Tools"):
+        shutil.copytree(ROOT / name, package / name, ignore=shutil.ignore_patterns("__pycache__"))
+    path = project(APP)
+    obj = path / "build/emery/App.o"
+    built(path, PEBBLE_SWIFT_PATH=str(package))
+    for name in ("pebble_swift.py", "swift_object.py"):
+        before = obj.stat().st_mtime_ns
+        with open(package / "Tools" / name, "a") as f:
+            f.write("# changed\n")
+        built(path, PEBBLE_SWIFT_PATH=str(package))
+        assert obj.stat().st_mtime_ns != before, name

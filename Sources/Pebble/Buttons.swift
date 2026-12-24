@@ -36,6 +36,7 @@ extension Window {
   }
 
   private func set(_ new: ButtonAction) {
+    if new.button == .back { hasTakenBack = true }
     new.next = buttons
     buttons = new
     var last = new
@@ -51,7 +52,12 @@ extension Window {
     window_set_click_config_provider_with_context(
       raw,
       { context in
-        var next = Window.from(context: context).buttons
+        let window = Window.from(context: context)
+        if window.hasTakenBack {
+          window_single_click_subscribe(Button.back.id) { Window.from(context: $1).pop() }
+        }
+        // An action for back takes the place of that.
+        var next = window.buttons
         while let action = next {
           if let delay = action.delay {
             window_long_click_subscribe(

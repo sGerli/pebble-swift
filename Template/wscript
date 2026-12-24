@@ -7,15 +7,19 @@ top = '.'
 out = 'build'
 
 
-def swift_tools():
+def swift_tools(ctx):
     """The pebble-swift package: the folder named by PEBBLE_SWIFT_PATH, or the
     version Package.swift asks for."""
-    package = os.environ.get('PEBBLE_SWIFT_PATH')
-    if not package:
-        package = os.path.abspath('.build/checkouts/pebble-swift')
-        if not os.path.isdir(package):
-            subprocess.check_call(['swift', 'package', 'resolve'])
-    return os.path.join(package, 'Tools')
+    package = os.path.abspath(os.environ.get('PEBBLE_SWIFT_PATH') or '.build/checkouts/pebble-swift')
+    if not os.path.isdir(package):
+        swift = os.path.join(os.path.dirname(os.environ.get('SWIFTC', '')), 'swift')
+        try:
+            subprocess.check_call([swift, 'package', 'resolve'])
+        except (OSError, subprocess.CalledProcessError) as error:
+            ctx.fatal('Could not download pebble-swift: {}. This needs Swift 6.4 or newer from '
+                      'https://swift.org/install, and a network connection.'.format(error))
+    # A list, because waf splits a string at spaces.
+    return [os.path.join(package, 'Tools')]
 
 
 def options(ctx):
@@ -24,12 +28,12 @@ def options(ctx):
 
 def configure(ctx):
     ctx.load('pebble_sdk')
-    ctx.load('pebble_swift', tooldir=swift_tools())
+    ctx.load('pebble_swift', tooldir=swift_tools(ctx))
 
 
 def build(ctx):
     ctx.load('pebble_sdk')
-    ctx.load('pebble_swift', tooldir=swift_tools())
+    ctx.load('pebble_swift', tooldir=swift_tools(ctx))
 
     binaries = []
     cached_env = ctx.env

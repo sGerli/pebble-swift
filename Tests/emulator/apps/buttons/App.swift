@@ -30,10 +30,26 @@ func openSecond() {
       check("closed once", closed == 1)
       check("freed", freed == 1)
       check("first window did not see it", counts(1, 1, 1, 1))
-      done()
+      openTwice()
     }, nil)
   }
   window.onAppear = { wantClick("select") }
+  window.push(animated: false)
+}
+
+/// Back closes a window again once the window's own action for it is gone.
+func openTwice() {
+  let window = Window()
+  window.onClick(.back) { window.pop(animated: false) }
+  window.onClose = {
+    window.onClose = {
+      check("back without an action", true)
+      done()
+    }
+    window.onAppear = { wantClick("back") }
+    window.push(animated: false)
+  }
+  window.onAppear = { wantClick("back") }
   window.push(animated: false)
 }
 

@@ -31,10 +31,10 @@ public enum Storage {
     persist_write_bool(key, value) >= 0
   }
 
-  /// At most 255 bytes of UTF-8. The system would cut a longer string.
+  /// At most 255 bytes of UTF-8, without a zero. The system would cut others.
   @discardableResult
   public static func set(_ key: UInt32, _ value: String) -> Bool {
-    guard value.utf8.count < Int(PERSIST_STRING_MAX_LENGTH) else { return false }
+    guard value.utf8.count < Int(PERSIST_STRING_MAX_LENGTH), !value.utf8.contains(0) else { return false }
     return value.withCString { persist_write_string(key, $0) >= 0 }
   }
 

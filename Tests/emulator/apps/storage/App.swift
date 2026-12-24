@@ -20,6 +20,7 @@ import Pebble
 
     let long = String(repeating: "x", count: 300)
     check("too long", !Storage.set(3, long))
+    check("zero inside", !Storage.set(3, "a\0b"))
     check("old value stays", Storage.string(3) == "héllo")
     let longest = String(repeating: "y", count: 255)
     check("longest", Storage.set(5, longest) && Storage.string(5) == longest)

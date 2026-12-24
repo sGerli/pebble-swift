@@ -32,6 +32,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
+        id: python
         with:
           python-version: "3.13"
       - uses: actions/cache@v4
@@ -39,7 +40,7 @@ jobs:
           path: |
             ~/swift
             ~/.local/share/pebble-sdk/SDKs
-          key: linux-${{ env.SWIFT_VERSION }}-${{ env.PEBBLE_TOOL_VERSION }}-${{ env.PEBBLE_SDK_VERSION }}
+          key: linux-${{ steps.python.outputs.python-version }}-${{ env.SWIFT_VERSION }}-${{ env.PEBBLE_TOOL_VERSION }}-${{ env.PEBBLE_SDK_VERSION }}
       - name: Install Swift
         run: |
           if [ ! -x ~/swift/usr/bin/swiftc ]; then

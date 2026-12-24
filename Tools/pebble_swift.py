@@ -1,6 +1,6 @@
 """Compiles Embedded Swift in a Pebble project's wscript.
 
-    ctx.load('pebble_swift', tooldir=...)     in configure() and build()
+    ctx.load('pebble_swift', tooldir=[...])     in configure() and build()
     ctx.pbl_build(source=[], use=ctx.pebble_swift(sources), ...)
 """
 
@@ -184,6 +184,9 @@ def make_swift_task(self):
     env.SWIFT_OBJCOPY = re.sub(r"gcc$", "objcopy", env.CC[0])
 
     inputs = [*app, *library, c_module.find_node("shim.h"), c_module.find_node("module.modulemap")]
+    # A new version of the package may change only how things are compiled.
+    tools = bld.root.find_node(TOOLS)
+    inputs += [tools.find_node("pebble_swift.py"), tools.find_node("swift_object.py")]
     inputs += [
         get_node_from_abspath(bld, header)
         for header in (env.RESOURCE_ID_HEADER, env.MESSAGE_KEYS_HEADER)
