@@ -1,0 +1,53 @@
+import re
+import subprocess
+
+from conftest import ROOT, arm, built
+
+BUILDER = """import Pebble
+
+@main struct Demo: PebbleApp {
+  func launch() {
+    let window = Window()
+    let text = TextLayer(frame: window.bounds)
+    window.add(text)
+    text.setText { $0.append(1) }
+    window.push()
+  }
+}
+"""
+
+
+def elf(path):
+    return str(path / "build/emery/pebble-app.elf")
+
+
+def test_sizes(project):
+    path = project()
+    built(path)
+    out = subprocess.run([arm("size"), elf(path)], check=True, capture_output=True, text=True).stdout
+    # text, data and bss: all of it is loaded to memory.
+    assert int(out.splitlines()[1].split()[3]) <= 4096
+
+
+def test_text_builder_avoids_string(project):
+    path = project(BUILDER)
+    built(path)
+    symbols = subprocess.run([arm("nm"), elf(path)], check=True, capture_output=True, text=True).stdout
+    assert "text_layer_set_text" in symbols
+    assert "_StringGuts" not in symbols
+
+
+def test_unused_classes_are_left_out(project):
+    path = project(BUILDER)
+    built(path)
+    with open(elf(path), "rb") as f:
+        data = f.read()
+    assert b"BitmapLayer" not in data
+    assert b"RESOURCE_ID_GOTHIC_24\0" in data
+    assert b"RESOURCE_ID_GOTHIC_14\0" not in data
+
+
+def test_readme_example_builds(project):
+    example = re.search(r"```swift\n(.*?)```", (ROOT / "README.md").read_text(), re.S)[1]
+    assert "@main" in example
+    built(project(example))

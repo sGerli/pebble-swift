@@ -1,7 +1,11 @@
 import Pebble
 
-@main struct MyApp: PebbleApp {
+@main struct MyFace: PebbleApp {
   func launch() {
-    window_stack_push(window_create(), true)
+    let window = Window()
+    let time = TextLayer(frame: window.bounds, font: .bitham42Bold)
+    window.add(time)
+    Clock.everyMinute { time.setText($0, format: Clock.hourMinuteFormat) }
+    window.push()
   }
 }

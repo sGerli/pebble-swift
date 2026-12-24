@@ -7,8 +7,7 @@ public final class Window {
   public let raw: OpaquePointer
   private let root: Layer
   private var isKept = false
-  var buttons = noActions
-  private static let noActions = [ButtonActions](repeating: ButtonActions(), count: 4)
+  var buttons: ButtonAction?
 
   public var onAppear: (() -> Void)?
   public var onDisappear: (() -> Void)?
@@ -27,8 +26,8 @@ public final class Window {
       raw,
       WindowHandlers(
         load: nil,
-        appear: { Window.from($0).onAppear?() },
-        disappear: { Window.from($0).onDisappear?() },
+        appear: { Window.from($0).run(isAppearing: true) },
+        disappear: { Window.from($0).run(isAppearing: false) },
         unload: { Window.from($0).close() }))
   }
 
@@ -37,6 +36,13 @@ public final class Window {
     window_destroy(raw)
   }
 
+  // Not inlined: every app has these, so they are kept small.
+  @inline(never)
+  private func run(isAppearing: Bool) {
+    (isAppearing ? onAppear : onDisappear)?()
+  }
+
+  @inline(never)
   private static func from(_ raw: OpaquePointer?) -> Window {
     Unmanaged<Window>.fromOpaque(window_get_user_data(raw)!).takeUnretainedValue()
   }
@@ -64,7 +70,7 @@ public final class Window {
     self.onClose = nil
     onAppear = nil
     onDisappear = nil
-    buttons = Self.noActions
+    buttons = nil
     isKept = false
     // This may push the window again, which keeps it again.
     onClose?()

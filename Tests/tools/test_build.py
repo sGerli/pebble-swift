@@ -5,7 +5,7 @@ import struct
 import zipfile
 import zlib
 
-from conftest import SDK, build
+from conftest import SDK, build, built
 
 ALL = ["aplite", "basalt", "chalk", "diorite", "emery", "flint", "gabbro"]
 
@@ -17,12 +17,6 @@ APP = """import Pebble
   }
 }
 """
-
-
-def built(path, **env):
-    result = build(path, **env)
-    assert result.returncode == 0, result.stdout[-4000:]
-    return result.stdout
 
 
 def test_builds_for_every_platform(project):

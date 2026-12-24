@@ -65,6 +65,9 @@ emulators. **Not tested: a real watch, macOS.**
 | The Swift runtime calls `posix_memalign`, with alignment 16 for raw buffers. Pebble has only `malloc`. | We provide it on top of `malloc`, accepting alignments up to 16. Refusing 16 crashed the app. |
 | The SDK opens every listed source before building. | Swift objects are linked through waf's `use=`, not `source=`. |
 | SwiftPM's default build system cannot link for this target, even for indexing. | SwiftPM distributes the package. waf compiles it. Editors use `compile_commands.json`. |
+| `swiftc` puts all data in one section, so one used class kept every class. | `swiftc` writes LLVM code and its `clang` turns that into an object with a section for each. This halved the example. |
+| Swift's Unicode tables take 30 KB and more. | We answer its lookups with "no other spelling": strings compare by code point. |
+| Embedded Swift links a stub for unused methods into every object. | Make those symbols weak. |
 | `String` formatting took a demo to about 19 KB. The example above, plus a log line, is about 3 KB. | The default text calls take `StaticString` or a small buffer. `String` has its own labelled call. |
 
 ## Approaches considered
@@ -97,7 +100,9 @@ there yet.
 
 **Ownership.** A pushed window keeps itself alive until it leaves the stack. A
 window keeps its layers alive. A layer keeps its font, bitmap and text alive.
-Handlers are closures; the usual `[weak self]` rules apply.
+Handlers are closures. Embedded Swift has no `weak` or `unowned`, so a window
+drops its handlers when it closes; otherwise one that uses its window would keep
+it forever.
 
 **Text.** `setText` copies into a buffer the layer owns, with a fixed capacity
 of 64 bytes unless given. Longer text is cut at a character boundary.

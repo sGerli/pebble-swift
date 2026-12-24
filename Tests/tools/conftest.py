@@ -46,6 +46,12 @@ def build(path, **env):
     )
 
 
+def built(path, **env):
+    result = build(path, **env)
+    assert result.returncode == 0, result.stdout[-4000:]
+    return result.stdout
+
+
 @pytest.fixture
 def project(tmp_path):
     """Copies the template, with another app or other platforms if given."""

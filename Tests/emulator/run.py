@@ -160,7 +160,7 @@ def main():
 
     OUT.mkdir(exist_ok=True)
     problems = 0
-    with ThreadPoolExecutor(2) as pool:
+    with ThreadPoolExecutor(os.cpu_count()) as pool:
         builds = dict(zip(apps, pool.map(lambda a: build(a, platforms), apps)))
     for app, (project, log) in builds.items():
         if not project:

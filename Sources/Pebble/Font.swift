@@ -1,26 +1,26 @@
 /// A font of the system, or one of the app's resources.
 public final class Font {
-  private let key: StaticString?
-  private let custom: GFont?
+  public let raw: GFont?
+  private let isCustom: Bool
 
-  private init(key: StaticString) {
-    self.key = key
-    custom = nil
+  private init(raw: GFont?, isCustom: Bool) {
+    self.raw = raw
+    self.isCustom = isCustom
+  }
+
+  private convenience init(key: StaticString) {
+    self.init(raw: fonts_get_system_font(key.cString), isCustom: false)
   }
 
   /// Loads a font resource. It is unloaded when nothing uses this any more.
-  public init(resource: Int32) {
-    key = nil
-    custom = fonts_load_custom_font(resource_get_handle(UInt32(bitPattern: resource)))
+  /// (A convenience initializer is left out of apps that do not use it.)
+  public convenience init(resource: Int32) {
+    let handle = resource_get_handle(UInt32(bitPattern: resource))
+    self.init(raw: fonts_load_custom_font(handle), isCustom: true)
   }
 
   deinit {
-    if let custom { fonts_unload_custom_font(custom) }
-  }
-
-  public var raw: GFont? {
-    guard let key else { return custom }
-    return fonts_get_system_font(key.cString)
+    if isCustom, let raw { fonts_unload_custom_font(raw) }
   }
 
   public static let gothic18Bold = Font(key: "RESOURCE_ID_GOTHIC_18_BOLD")
