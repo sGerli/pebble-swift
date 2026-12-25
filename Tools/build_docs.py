@@ -13,6 +13,10 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "Tests"))
+
+import sdk  # noqa: E402
+
 CATALOG = ROOT / "Sources/Pebble/Pebble.docc"
 REPOSITORY = "https://github.com/sGerli/pebble-swift"
 # GitHub Pages serves the site from a folder with the repository's name.
@@ -30,6 +34,7 @@ INDEX = f"""<!DOCTYPE html>
 
 def compile_command(folder):
     """How the Pebble SDK's build compiles the package, from the template app."""
+    sdk.prepare()
     app = folder / "app"
     shutil.copytree(ROOT / "Template", app, ignore=shutil.ignore_patterns("build", ".build", ".lock*"))
     package = json.loads((app / "package.json").read_text())
