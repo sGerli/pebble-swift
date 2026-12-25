@@ -1,0 +1,75 @@
+# pebble-swift
+
+A Swift package for writing Pebble watchapps and watchfaces in Embedded Swift,
+on the unmodified Pebble SDK. This file is for work on the package itself. For
+work on an app, see `Template/AGENTS.md`. `README.md` has the setup and the API,
+and `docs/superpowers/specs/` has the design and the reasons for it.
+
+## Layout
+
+| Path | What it is |
+| --- | --- |
+| `Sources/CPebble/` | The installed SDK's `pebble.h` as a module. `shim.h` wraps C that Swift cannot import |
+| `Sources/Pebble/` | The Swift layer over it, about one file per type |
+| `Tools/pebble_swift.py` | The waf tool that compiles the package and the app |
+| `Tools/swift_object.py` | Cleans the compiled objects so that the SDK can link them |
+| `Tools/gen_colors.py` | Writes `Sources/Pebble/Colors.swift`; do not edit that by hand |
+| `Template/` | The starter project that users copy. The tests build their apps from it too |
+| `Tests/tools/` | pytest: builds, sizes, editor support, the object cleaner |
+| `Tests/emulator/` | Apps that check themselves in the emulators |
+
+## Commands
+
+These need Swift 6.4 or newer from swift.org (not Xcode's) on `PATH` or in
+`SWIFTC`, `pebble-tool` with an SDK installed, and pytest with pytest-xdist.
+
+    pytest -n4 Tests/tools                              # all build tests
+    pytest Tests/tools/test_sizes.py                    # one file
+    python Tests/emulator/run.py                        # all apps, three watches
+    python Tests/emulator/run.py text --platforms emery # one app, one watch
+
+`swift build` and `swift test` do not work here: SwiftPM only distributes the
+package, and the SDK's waf build compiles it. To try a change in an app, build
+the app with this copy:
+
+    PEBBLE_SWIFT_PATH=/path/to/pebble-swift pebble build
+
+The emulators need IPv6 on loopback; see `Tests/emulator/README.md`.
+
+## Rules
+
+- Never patch the Pebble SDK, pebble-tool or PebbleOS, or need a fork of them.
+- C flags, defines and include paths come from the installed SDK. Do not copy
+  its headers or hardcode what differs between watches.
+- No C source files. C helpers are `static inline` in `Sources/CPebble/shim.h`.
+- Everything has to build for all seven platforms, and to pass in the emulators
+  on emery, flint and gabbro.
+- Do not raise the minimum Swift version (6.4) without being asked.
+
+## Writing Swift here
+
+- **Size matters.** The template's app has to stay within 4096 bytes, which
+  `test_sizes.py` checks. Code that every app links has to be small: `Layer`
+  keeps its children in a linked list because an `Array` adds a kilobyte.
+- **No `String` by default.** It adds about 15 KB to an app. Take
+  `StaticString` and `FixedString`, and give `String` its own labelled call,
+  like `setText(string:)`.
+- **No `weak` or `unowned`** in Embedded Swift. Whatever owns closures has to
+  drop them at a clear time, as `Window` does when it closes.
+- **Free what you create.** A type that wraps an SDK object destroys it in
+  `deinit`, keeps what the SDK object points to, and exposes it as `raw`.
+- Wrap only what gains from it. Apps can call the SDK's C functions directly.
+- Public API has a short `///` comment that says what a caller cannot guess:
+  limits, ownership, what happens on failure.
+
+## Tests
+
+- Behaviour on the watch: add to an app in `Tests/emulator/apps/`, or add a
+  folder there with an `App.swift`. Use `check("name", condition)` and end with
+  `done()`. An `expected.txt` lists what the app has to print.
+- Building, size or tools: add to `Tests/tools/`. The `project` fixture gives
+  a copy of the template.
+- `selftest_*` apps fail on purpose and only run when named.
+
+When the public API or the setup changes, update `README.md`, and
+`Template/README.md` and `Template/AGENTS.md` where they mention it.
