@@ -72,10 +72,24 @@ public final class MenuLayer: Layer {
     return cell.icon
   }
 
-  /// Has the buttons of `window` move through the menu, in place of what
-  /// `onClick` and `onLongClick` set.
+  /// Has up, down and select of `window` move through the menu, in place of what
+  /// `onClick` and `onLongClick` set for them. An action for back stays, and a
+  /// later `onClick` takes a button from the menu again.
+  ///
+  /// The window keeps the menu for this until it closes, also if you take the
+  /// menu off the screen before.
+  // Not menu_layer_set_click_config_onto_window(): it takes the place of all the
+  // window's actions, and leaves the window with a pointer to a freed menu.
   public func takeButtons(of window: Window) {
-    menu_layer_set_click_config_onto_window(layer, window.raw)
+    window.dropActionsBesidesBack()
+    window.set(ButtonAction(.up, delay: nil, repeats: true) { self.move(up: true) })
+    window.set(ButtonAction(.down, delay: nil, repeats: true) { self.move(up: false) })
+    window.onClick(.select) { self.onSelect?(self.selectedRow) }
+    window.onLongClick(.select) { self.onLongSelect?(self.selectedRow) }
+  }
+
+  private func move(up: Bool) {
+    menu_layer_set_selected_next(layer, up, MenuRowAlignCenter, true)
   }
 
   /// The row the user is on.

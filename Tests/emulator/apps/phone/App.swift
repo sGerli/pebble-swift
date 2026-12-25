@@ -3,6 +3,31 @@ import Pebble
 nonisolated(unsafe) var results = 0
 nonisolated(unsafe) var received = 0
 nonisolated(unsafe) var changes = 0
+nonisolated(unsafe) var tokensFreed = 0
+
+final class Token {
+  deinit { tokensFreed += 1 }
+}
+
+func watchConnection() {
+  let token = Token()
+  Phone.onConnectionChange { _ in withExtendedLifetime(token) {} }
+}
+
+/// Text without a zero at its end must not be read on into what comes after it.
+func checkText() {
+  let memory = UnsafeMutablePointer<UInt8>.allocate(capacity: 32)
+  defer { memory.deallocate() }
+  var dictionary = DictionaryIterator()
+  dict_write_begin(&dictionary, memory, 32)
+  dict_write_cstring(&dictionary, 1, "abc")
+  dict_write_end(&dictionary)
+  let tuple = dict_find(&dictionary, 1)
+  check("text with an end", pebble_swift_tuple_string(tuple) != nil)
+  // After the count, the key, the type, the length and the text.
+  memory[1 + 4 + 1 + 2 + 3] = 100
+  check("text without an end", pebble_swift_tuple_string(tuple) == nil)
+}
 
 func sendAll() {
   let word: FixedString<8> = "héllo"
@@ -42,14 +67,30 @@ func receive(_ message: Message) {
     Timer.after(milliseconds: 1500) {
       check("too large to receive", received == 2)
       // The emulator takes half a minute to disconnect, so that is not tried.
-      done()
+      stopAndOpen()
     }
+  }
+}
+
+func stopAndOpen() {
+  Phone.stop()
+  check("stop frees", tokensFreed == 1)
+  check("sends after stop", Phone.send { $0.set(MESSAGE_KEY_Number, 1) })
+  Timer.after(milliseconds: 1500) {
+    check("nothing received after stop", received == 2)
+    check("open again", Phone.open { message in
+      check("receives again", message.int(MESSAGE_KEY_Number) == 8)
+      done()
+    })
+    check("send again", Phone.send { $0.set(MESSAGE_KEY_Number, 7) })
   }
 }
 
 @main struct PhoneTest: PebbleApp {
   func launch() {
     Window().push()
+    checkText()
+    watchConnection()
     check("not open", !Phone.send { $0.set(MESSAGE_KEY_Number, 1) })
     check("connected", Phone.isConnected)
     check("open", Phone.open(onReceive: receive))

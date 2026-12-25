@@ -39,6 +39,13 @@ for. After it, editors that use SourceKit-LSP complete and check your code.
 
 ## Respond to a button
 
+The starter project is a watchface, and a watchface gets no button clicks. To make
+an app, set `watchface` to `false` in `package.json`:
+
+```json
+"watchapp": { "watchface": false },
+```
+
 Handlers belong to a ``Window``. This app counts clicks:
 
 ```swift

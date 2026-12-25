@@ -10,12 +10,15 @@ final class ButtonAction {
   let button: Button
   /// How long to hold the button, or nil for a click.
   let delay: UInt16?
+  /// Clicks go on while the button is held down.
+  let repeats: Bool
   let run: () -> Void
   var next: ButtonAction?
 
-  init(_ button: Button, delay: UInt16?, run: @escaping () -> Void) {
+  init(_ button: Button, delay: UInt16?, repeats: Bool = false, run: @escaping () -> Void) {
     self.button = button
     self.delay = delay
+    self.repeats = repeats
     self.run = run
   }
 }
@@ -36,7 +39,16 @@ extension Window {
     set(ButtonAction(button, delay: UInt16(clamping: milliseconds), run: action))
   }
 
-  private func set(_ new: ButtonAction) {
+  /// Drops the actions of all buttons but back.
+  func dropActionsBesidesBack() {
+    var action = buttons
+    while let other = action, other.button != .back { action = other.next }
+    // Back has only one: it has no long click.
+    action?.next = nil
+    buttons = action
+  }
+
+  func set(_ new: ButtonAction) {
     if new.button == .back { hasTakenBack = true }
     new.next = buttons
     buttons = new
@@ -64,6 +76,10 @@ extension Window {
             window_long_click_subscribe(
               action.button.id, delay,
               { Window.from(context: $1).run($0, isLong: true) }, nil)
+          } else if action.repeats {
+            window_single_repeating_click_subscribe(action.button.id, 100) {
+              Window.from(context: $1).run($0, isLong: false)
+            }
           } else {
             window_single_click_subscribe(action.button.id) {
               Window.from(context: $1).run($0, isLong: false)
