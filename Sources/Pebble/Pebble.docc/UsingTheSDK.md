@@ -1,0 +1,38 @@
+# Using the SDK's C Functions
+
+Call the Pebble SDK directly for what this package does not cover.
+
+## Overview
+
+`import Pebble` brings the SDK's C functions too. Objects have a `raw` property
+to pass to them:
+
+```swift
+vibes_short_pulse()
+window_set_background_color(window.raw, .blue)
+```
+
+These are described in the
+[Pebble SDK's documentation](https://developer.repebble.com/docs/c/).
+
+C macros that build a struct, and functions with `...`, do not come over. Write
+`GRect(x: 0, y: 0, width: 10, height: 10)`, `GColor8.red` and `print("...")`.
+
+## Differences between watches
+
+``Platform`` tells what the watch has. The SDK's defines without a value work
+too:
+
+```swift
+#if PBL_ROUND
+let margin = 20
+#else
+let margin = 4
+#endif
+```
+
+## Handlers and memory
+
+Embedded Swift has no `weak` or `unowned`. A ``Window`` drops its handlers when
+it closes, so using the window in them is fine. Do not use a layer or window
+inside its own ``Canvas`` drawing closure: they would keep each other forever.

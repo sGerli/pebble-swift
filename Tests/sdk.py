@@ -23,8 +23,11 @@ def prepare():
     so have both done before them."""
     unpack_waf(find() / "sdk-core/pebble/waf")
     with tempfile.TemporaryDirectory() as empty:
-        # Fails for want of a project, after making the folders.
-        subprocess.run(["pebble", "build"], cwd=empty, capture_output=True)
+        # Fails for want of a project, after making the folders. On a new
+        # machine the first run can also fail while making them, before it links
+        # /var/tmp/pebble-sdk. The second one gets there.
+        for _ in range(2):
+            subprocess.run(["pebble", "build"], cwd=empty, capture_output=True)
 
 
 def unpack_waf(waf):

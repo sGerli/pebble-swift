@@ -11,9 +11,11 @@ and `docs/superpowers/specs/` has the design and the reasons for it.
 | --- | --- |
 | `Sources/CPebble/` | The installed SDK's `pebble.h` as a module. `shim.h` wraps C that Swift cannot import |
 | `Sources/Pebble/` | The Swift layer over it, about one file per type |
+| `Sources/Pebble/Pebble.docc/` | The documentation website's landing page and articles |
 | `Tools/pebble_swift.py` | The waf tool that compiles the package and the app |
 | `Tools/swift_object.py` | Cleans the compiled objects so that the SDK can link them |
 | `Tools/gen_colors.py` | Writes `Sources/Pebble/Colors.swift`; do not edit that by hand |
+| `Tools/build_docs.py` | Builds the documentation website |
 | `Template/` | The starter project that users copy. The tests build their apps from it too |
 | `Tests/tools/` | pytest: builds, sizes, editor support, the object cleaner |
 | `Tests/emulator/` | Apps that check themselves in the emulators |
@@ -27,6 +29,7 @@ These need Swift 6.4 or newer from swift.org (not Xcode's) on `PATH` or in
     pytest Tests/tools/test_sizes.py                    # one file
     python Tests/emulator/run.py                        # all apps, three watches
     python Tests/emulator/run.py text --platforms emery # one app, one watch
+    python Tools/build_docs.py                          # the website, in _site
 
 `swift build` and `swift test` do not work here: SwiftPM only distributes the
 package, and the SDK's waf build compiles it. To try a change in an app, build
@@ -71,5 +74,25 @@ The emulators need IPv6 on loopback; see `Tests/emulator/README.md`.
   a copy of the template.
 - `selftest_*` apps fail on purpose and only run when named.
 
-When the public API or the setup changes, update `README.md`, and
+## Documentation
+
+The website is made with DocC from the `///` comments and
+`Sources/Pebble/Pebble.docc/`. CI publishes it from `main`. Keep it true in the
+same change as the code:
+
+- **Adding public API:** list the new type or global function under `Topics` in
+  `Pebble.md`. Nothing fails if you forget: it only ends up outside the groups.
+- **Changing or removing public API:** correct its `///` comment, and search
+  `Pebble.docc/` for its name. Links in double backticks are checked, but code
+  samples and prose are not, so read those and build the samples you change.
+- **Changing setup, limits or sizes:** update the articles that state them,
+  `GettingStarted.md`, `WritingText.md` and `UsingTheSDK.md`. `README.md` says
+  many of the same things; keep both alike.
+- **Extending another SDK type:** its C declaration has no comment, so describe
+  it in a file of its own, like `GColor8.md`. If the package only uses the type,
+  also add it to `SDK_SYMBOLS` in `Tools/build_docs.py`.
+- Run `python Tools/build_docs.py` before you finish. Warnings, such as a link
+  to something that is gone, stop it and fail CI.
+
+When the public API or the setup changes, also update `README.md`, and
 `Template/README.md` and `Template/AGENTS.md` where they mention it.
