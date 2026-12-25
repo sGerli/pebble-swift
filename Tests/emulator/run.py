@@ -39,7 +39,7 @@ def make_project(app, platforms):
     shutil.rmtree(path, ignore_errors=True)
     shutil.copytree(ROOT / "Template", path, ignore=shutil.ignore_patterns("build", ".build", ".lock*"))
     shutil.rmtree(path / "src/swift")
-    shutil.copytree(APPS / app, path / "src/swift", ignore=shutil.ignore_patterns("resources"))
+    shutil.copytree(APPS / app, path / "src/swift", ignore=shutil.ignore_patterns("resources", "expected.txt"))
     shutil.copy(HERE / "Harness.swift", path / "src/swift")
     media = []
     if (APPS / app / "resources").is_dir():
@@ -125,6 +125,11 @@ class Emulator:
             timer.cancel()
             process.kill()
             process.wait()
+        expected = APPS / app / "expected.txt"
+        if not problem and expected.exists():
+            printed = [line.rstrip("\n").partition("print:0> ")[2] for line in log if "print:0>" in line]
+            if printed != expected.read_text().splitlines():
+                problem = f"printed {printed}"
         if failed:
             problem = "failed: " + ", ".join(failed)
         return problem, "".join(log)

@@ -60,7 +60,7 @@ Resources, message keys and phone JavaScript work as in any Pebble project.
 | Time | `Clock.everyMinute`, `Clock.everySecond`, `Clock.now` |
 | Text | `FixedString<32>`, `label.setText("\(n) steps")` |
 | Storage | `Storage.set(1, 42)`, `Storage.int(1)` |
-| Other | `Platform.isRound`, `log("message")` |
+| Other | `Platform.isRound`, `print("message")`, `log("message")` |
 
 What these create is freed when nothing uses it any more. A window stays while
 it is pushed.
@@ -73,7 +73,7 @@ window_set_background_color(window.raw, .blue)
 ```
 
 C macros that build a struct, and functions with `...`, do not come over: write
-`GRect(x: 0, y: 0, width: 10, height: 10)`, `GColor8.red` and `log(...)`.
+`GRect(x: 0, y: 0, width: 10, height: 10)`, `GColor8.red` and `print(...)`.
 
 `#if PBL_ROUND`, `#if PBL_COLOR` and the SDK's other defines without a value
 work in Swift.
@@ -101,9 +101,12 @@ too. `String` still works where you ask for it: `setText(string:)`.
 Text written straight into `setText("...\(n)")` can be 127 bytes long;
 `setText { $0.append(n) }` has no such limit.
 
-**Some of the standard library is missing.** `print`, `uppercased()` and
-`lowercased()` stop the build with `undefined reference`. Use `log("...")` in
-place of `print`.
+**`print` writes to the log** that `pebble logs` shows. It takes one value:
+text, a whole number, a `Bool` or a `FixedString`. `print("Steps: \(steps)")`
+does not use `String`. `log("...")` does the same and adds the file and line.
+
+**Some of the standard library is missing.** `uppercased()` and `lowercased()`
+stop the build with `undefined reference`.
 
 **`String`s compare by code point.** Swift's Unicode tables do not fit on the
 watch. "é" as one character does not equal "e" with a combining accent, and an

@@ -17,7 +17,8 @@ public func log(
     UInt8(APP_LOG_LEVEL_INFO.rawValue), file.cString, Int32(line), label.cString, Int32(value))
 }
 
-/// For `log("steps: \(steps)")`: up to 127 bytes.
+/// For `log("steps: \(steps)")`: the watch cuts messages after 87 bytes,
+/// where `print` goes on in another line.
 @_disfavoredOverload
 public func log(_ message: FixedString<128>, file: StaticString = #fileID, line: Int = #line) {
   message.withCString {

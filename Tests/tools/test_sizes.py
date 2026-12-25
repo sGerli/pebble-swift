@@ -45,6 +45,15 @@ def test_interpolation_avoids_string(project):
     assert "_StringGuts" not in symbols
 
 
+def test_print_avoids_string(project):
+    prints = 'print("plain"); print(window.bounds.size.w); print("n = \\(window.bounds.size.w == 0 ? 0 : 7)")'
+    path = project(BUILDER.replace("text.setText { $0.append(1) }", prints))
+    built(path)
+    symbols = subprocess.run([arm("nm"), elf(path)], check=True, capture_output=True, text=True).stdout
+    assert "putchar" in symbols
+    assert "_StringGuts" not in symbols
+
+
 def test_unused_classes_are_left_out(project):
     path = project(BUILDER)
     built(path)

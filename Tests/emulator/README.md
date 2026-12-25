@@ -5,7 +5,8 @@
 
 Each folder in `apps/` is an app that checks itself. `run.py` builds it with
 `Harness.swift`, runs it on emery, flint and gabbro, and reads its checks from
-the log. Logs and screenshots go to `out/`.
+the log. What an app prints has to be what its `expected.txt` says, if it has
+one. Logs and screenshots go to `out/`.
 
 `selftest_*` have to fail, and only run when named: they show that the runner
 notices.
