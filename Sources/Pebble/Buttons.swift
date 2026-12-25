@@ -1,3 +1,4 @@
+/// The watch's buttons.
 public enum Button: UInt8 {
   case back, up, select, down
 

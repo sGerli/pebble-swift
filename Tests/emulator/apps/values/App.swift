@@ -14,6 +14,13 @@ import Pebble
     check("clamped low", GPoint(x: -100_000, y: 0).x == Int16.min)
     check("size", GSize(width: 3, height: 4) != GSize(width: 4, height: 3))
 
+    let middle = GPoint(x: 50, y: 50)
+    check("up", middle.moved(by: 40, degrees: 0) == GPoint(x: 50, y: 10))
+    check("right", middle.moved(by: 40, degrees: 90) == GPoint(x: 90, y: 50))
+    check("down and left", middle.moved(by: 40, degrees: 225) == GPoint(x: 22, y: 78))
+    check("more than a circle", middle.moved(by: 40, degrees: 540) == GPoint(x: 50, y: 90))
+    check("backwards", middle.moved(by: 40, degrees: -90) == GPoint(x: 10, y: 50))
+
     check("red", GColor8.red.argb == 0b1111_0000)
     check("oxford blue", GColor8.oxfordBlue.argb == 0b1100_0001)
     check("clear", GColor8.clear.argb == 0)

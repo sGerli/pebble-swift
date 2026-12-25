@@ -1,7 +1,15 @@
 import Pebble
 
+nonisolated(unsafe) var draws = 0
+
 func shows(_ layer: TextLayer, _ expected: StaticString) -> Bool {
   expected.utf8Start.withMemoryRebound(to: CChar.self, capacity: 1) { strcmp(layer.text, $0) == 0 }
+}
+
+func heapUse(_ body: () -> Void) -> Int {
+  let before = heap_bytes_used()
+  body()
+  return Int(heap_bytes_used()) - Int(before)
 }
 
 @main struct Text: PebbleApp {
@@ -57,10 +65,50 @@ func shows(_ layer: TextLayer, _ expected: StaticString) -> Bool {
     text.setText("Swift é")
     check(
       "properties",
-      text.color == .red && text.backgroundColor == .clear && text.font === Font.bitham42Bold
+      text.color == .red && text.backgroundColor == .clear && text.font.raw == Font.bitham42Bold.raw
         && text.alignment == GTextAlignmentCenter)
 
-    window.push()
-    done()
+    text.alignment = .right
+    check("alignment", text.alignment == GTextAlignmentRight)
+
+    let label = TextLayer(frame: window.bounds)
+    label.setText("literal")
+    check("literal is not copied", heapUse { label.setText("another") } == 0)
+    label.setText("\(one) lap")
+    check("literal, then built", shows(label, "1 lap"))
+    label.setText("literal")
+    check("built, then literal", shows(label, "literal"))
+    label.setText("\(one) lap")
+    check("built again", shows(label, "1 lap"))
+    let before = heap_bytes_used()
+    do {
+      let short = TextLayer(frame: window.bounds)
+      short.setText("\(one)")
+    }
+    check("freed", heap_bytes_used() == before)
+
+    // Anything that changes has the canvas drawn too.
+    let canvas = Canvas(frame: window.bounds) { _, _ in draws += 1 }
+    window.add(canvas)
+    window.add(label)
+    label.setText("\(12):\(one)")
+    window.push(animated: false)
+    Timer.after(milliseconds: 500) {
+      let first = draws
+      label.setText("\(12):\(one)")
+      Timer.after(milliseconds: 300) {
+        check("same text is not drawn again", first > 0 && draws == first)
+        label.setText("\(13):\(one)")
+        Timer.after(milliseconds: 300) {
+          check("other text is", draws > first)
+          label.setText("13")
+          let second = draws
+          Timer.after(milliseconds: 300) {
+            check("literal is drawn", draws > second && shows(label, "13"))
+            done()
+          }
+        }
+      }
+    }
   }
 }

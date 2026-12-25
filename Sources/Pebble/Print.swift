@@ -45,6 +45,7 @@ public func print(
   printCharacters(terminator.cString)
 }
 
+/// Writes text to the log that `pebble logs` shows.
 public func print<let n: Int>(_ text: FixedString<n>, terminator: StaticString = "\n") {
   text.withCString { printCharacters($0) }
   printCharacters(terminator.cString)

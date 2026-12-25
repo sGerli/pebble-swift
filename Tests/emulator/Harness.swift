@@ -22,5 +22,8 @@ func check(_ name: StaticString, _ ok: Bool) { report(ok ? "PASS " : "FAIL ", na
 /// "long up" to hold it.
 func wantClick(_ button: StaticString) { report("WANT ", button) }
 
+/// Has the runner run a `pebble` command, such as "emu-tap".
+func want(_ command: StaticString) { report("WANT ", command) }
+
 /// Every check has run.
 func done() { report("DONE", "") }

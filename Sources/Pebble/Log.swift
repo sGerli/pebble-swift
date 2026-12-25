@@ -10,6 +10,7 @@ public func log(_ message: StaticString, file: StaticString = #fileID, line: Int
   pebble_swift_log(UInt8(APP_LOG_LEVEL_INFO.rawValue), file.cString, Int32(line), message.cString)
 }
 
+/// Writes a label and a number to the log: `log("steps:", 42)`.
 public func log(
   _ label: StaticString, _ value: Int, file: StaticString = #fileID, line: Int = #line
 ) {

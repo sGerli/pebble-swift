@@ -8,6 +8,11 @@ Each folder in `apps/` is an app that checks itself. `run.py` builds it with
 the log. What an app prints has to be what its `expected.txt` says, if it has
 one. Logs and screenshots go to `out/`.
 
+An app can also have `resources/`, a `pkjs/` folder that runs on the phone, and a
+`pebble.json` with more for the `"pebble"` part of its `package.json`. It asks
+the runner to press a button with `wantClick("up")`, and to run any other `pebble`
+command with `want("emu-tap")`.
+
 `selftest_*` have to fail, and only run when named: they show that the runner
 notices.
 

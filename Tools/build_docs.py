@@ -22,7 +22,10 @@ REPOSITORY = "https://github.com/sGerli/pebble-swift"
 # GitHub Pages serves the site from a folder with the repository's name.
 BASE_PATH = "pebble-swift"
 # From the SDK, but part of this package's own API.
-SDK_SYMBOLS = {"GTextAlignment", "GTextAlignmentLeft", "GTextAlignmentCenter", "GTextAlignmentRight"}
+SDK_SYMBOLS = {
+    "AnimationCurve", "BatteryChargeState",
+    "GTextAlignment", "GTextAlignmentLeft", "GTextAlignmentCenter", "GTextAlignmentRight",
+}  # fmt: skip
 
 INDEX = f"""<!DOCTYPE html>
 <meta charset="utf-8">

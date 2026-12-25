@@ -1,23 +1,31 @@
 /// Builds text in a fixed amount of memory. Text that does not fit is cut
 /// after the last whole character, and what is appended later is dropped.
 public struct TextBuffer {
-  private let start: UnsafeMutablePointer<CChar>
+  let start: UnsafeMutablePointer<CChar>
   /// Bytes for text, without the zero at the end.
   private let capacity: Int
   var length = 0
   var isCut = false
+  /// What was in the memory before differs from the text.
+  var hasChanged = false
 
   init(_ start: UnsafeMutablePointer<CChar>, capacity: Int) {
     self.start = start
     self.capacity = capacity
   }
 
-  func finish() { start[length] = 0 }
+  mutating func finish() { write(0) }
+
+  private mutating func write(_ byte: CChar) {
+    if start[length] == byte { return }
+    start[length] = byte
+    hasChanged = true
+  }
 
   private mutating func append(byte: UInt8) {
     if isCut { return }
     if length < capacity {
-      start[length] = CChar(bitPattern: byte)
+      write(CChar(bitPattern: byte))
       length += 1
       return
     }
@@ -31,8 +39,10 @@ public struct TextBuffer {
     }
   }
 
+  /// Adds text without values in it.
   public mutating func append(_ text: StaticString) { append(cString: text.cString) }
 
+  /// Adds text up to its zero byte, such as one from the SDK.
   public mutating func append(cString: UnsafePointer<CChar>) {
     var next = cString
     while next.pointee != 0 && !isCut {
@@ -41,6 +51,7 @@ public struct TextBuffer {
     }
   }
 
+  /// `minimumDigits` puts zeros in front: 5 is "05" with 2.
   public mutating func append(_ number: Int, minimumDigits: Int = 1) {
     if number < 0 { append(byte: UInt8(ascii: "-")) }
     var digits = 1
@@ -59,6 +70,7 @@ public struct TextBuffer {
     }
   }
 
+  /// Adds a copy of the text.
   public mutating func append<let n: Int>(_ text: FixedString<n>) {
     text.withCString { append(cString: $0) }
   }

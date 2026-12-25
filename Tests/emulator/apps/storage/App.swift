@@ -1,9 +1,19 @@
 import Pebble
 
+struct Settings: BitwiseCopyable, Equatable {
+  var steps: Int32 = 0
+  var isDark = false
+  var ratio: UInt16 = 0
+}
+
+struct Large: BitwiseCopyable {
+  var bytes = InlineArray<257, UInt8>(repeating: 0)
+}
+
 @main struct StorageTest: PebbleApp {
   func launch() {
     Window().push()
-    for key: UInt32 in 1...5 { Storage.remove(key) }
+    for key: UInt32 in 1...7 { Storage.remove(key) }
 
     check("unset int", Storage.int(1) == nil)
     check("unset bool", Storage.bool(1) == nil)
@@ -25,6 +35,13 @@ import Pebble
     let longest = String(repeating: "y", count: 255)
     check("longest", Storage.set(5, longest) && Storage.string(5) == longest)
     check("one more", !Storage.set(5, longest + "y"))
+
+    let settings = Settings(steps: -70_000, isDark: true, ratio: 7)
+    check("unset struct", Storage.value(6, as: Settings.self) == nil)
+    check("set struct", Storage.set(6, value: settings))
+    check("struct", Storage.value(6) == settings)
+    check("struct of another size", Storage.value(6, as: Int32.self) == nil && Storage.value(5, as: Settings.self) == nil)
+    check("struct too large", !Storage.set(7, value: Large()) && Storage.value(7, as: Large.self) == nil)
 
     Storage.remove(1)
     check("removed", Storage.int(1) == nil)

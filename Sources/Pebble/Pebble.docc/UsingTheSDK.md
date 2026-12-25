@@ -35,4 +35,11 @@ let margin = 4
 
 Embedded Swift has no `weak` or `unowned`. A ``Window`` drops its handlers when
 it closes, so using the window in them is fine. Do not use a layer or window
-inside its own ``Canvas`` drawing closure: they would keep each other forever.
+inside its own ``Canvas`` drawing closure, or a ``MenuLayer`` or its window in the
+menu's closures: they would keep each other forever.
+
+What the closure of ``Clock``, ``Phone``, ``Battery``, ``Accelerometer``,
+``Health`` or ``QuickView`` uses stays until you set another one or call `stop()`.
+That is fine for a watchface. In an app, call `stop()` in ``Window/onClose`` if
+the closure uses the window or its layers. A ``Timer`` or ``Animation`` lets go of
+its closures by itself when it ends.
