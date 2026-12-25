@@ -1,0 +1,18 @@
+{
+  "name": "my-pebble-app",
+  "author": "Me",
+  "version": "1.0.0",
+  "keywords": ["pebble-app"],
+  "private": true,
+  "dependencies": {},
+  "pebble": {
+    "displayName": "My Pebble App",
+    "uuid": "6f0f7e0a-6d0c-4a53-9a55-0f6a3c1b7d21",
+    "sdkVersion": "3",
+    "enableMultiJS": true,
+    "targetPlatforms": ["emery", "flint", "gabbro"],
+    "watchapp": { "watchface": true },
+    "messageKeys": [],
+    "resources": { "media": [] }
+  }
+}

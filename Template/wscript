@@ -1,0 +1,54 @@
+# The SDK's default build, with Swift in src/swift in place of C in src/c.
+
+import os
+import subprocess
+
+top = '.'
+out = 'build'
+
+
+def swift_tools(ctx):
+    """The pebble-swift package: the folder named by PEBBLE_SWIFT_PATH, or the
+    version Package.swift asks for."""
+    package = os.path.abspath(os.environ.get('PEBBLE_SWIFT_PATH') or '.build/checkouts/pebble-swift')
+    if not os.path.isdir(package):
+        swift = os.path.join(os.path.dirname(os.environ.get('SWIFTC', '')), 'swift')
+        try:
+            subprocess.check_call([swift, 'package', 'resolve'])
+        except (OSError, subprocess.CalledProcessError) as error:
+            ctx.fatal('Could not download pebble-swift: {}. This needs Swift 6.4 or newer from '
+                      'https://swift.org/install, and a network connection.'.format(error))
+    # A list, because waf splits a string at spaces.
+    return [os.path.join(package, 'Tools')]
+
+
+def options(ctx):
+    ctx.load('pebble_sdk')
+
+
+def configure(ctx):
+    ctx.load('pebble_sdk')
+    ctx.load('pebble_swift', tooldir=swift_tools(ctx))
+
+
+def build(ctx):
+    ctx.load('pebble_sdk')
+    ctx.load('pebble_swift', tooldir=swift_tools(ctx))
+
+    binaries = []
+    cached_env = ctx.env
+    for platform in ctx.env.TARGET_PLATFORMS:
+        ctx.env = ctx.all_envs[platform]
+        ctx.set_group(ctx.env.PLATFORM_NAME)
+        app_elf = '{}/pebble-app.elf'.format(ctx.env.BUILD_DIR)
+        ctx.pbl_build(source=[], use=ctx.pebble_swift(ctx.path.ant_glob('src/swift/**/*.swift')),
+                      target=app_elf, bin_type='app')
+        binaries.append({'platform': platform, 'app_elf': app_elf})
+    ctx.env = cached_env
+
+    ctx.set_group('bundle')
+    ctx.pbl_bundle(binaries=binaries,
+                   js=ctx.path.ant_glob(['src/pkjs/**/*.js',
+                                         'src/pkjs/**/*.json',
+                                         'src/common/**/*.js']),
+                   js_entry_file='src/pkjs/index.js')
