@@ -4,3 +4,4 @@ __pycache__/
 build/
 .lock-waf*
 Tests/emulator/out/
+_site/

@@ -23,6 +23,8 @@ That is a complete watchface. It takes about 4 KB of the watch's memory.
 **Status:** early. Tested in the emulators, not yet on a watch. Builds on Linux
 and macOS.
 
+**Documentation:** [sgerli.github.io/pebble-swift](https://sgerli.github.io/pebble-swift/)
+
 ## Start
 
 1. Install Swift 6.4 or newer from [swift.org](https://swift.org/install). The
@@ -139,6 +141,11 @@ adding files or resources.
     pip install pytest pytest-xdist
     pytest -n4 Tests/tools
     python Tests/emulator/run.py
+    python Tools/build_docs.py
+
+The last one writes the documentation website to `_site`. Its articles are in
+`Sources/Pebble/Pebble.docc`; the rest comes from the comments in the code. CI
+publishes it from `main`.
 
 The design is in [docs/superpowers/specs](docs/superpowers/specs).
 

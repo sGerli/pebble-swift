@@ -28,6 +28,8 @@ jobs:
             run: pytest -n auto Tests/tools
           - name: emulators
             run: python Tests/emulator/run.py
+          - name: docs
+            run: python Tools/build_docs.py _site
     name: ${{ matrix.name }}
     steps:
       - uses: actions/checkout@v4
@@ -64,6 +66,26 @@ jobs:
           path: |
             Tests/emulator/out/*.log
             Tests/emulator/out/*.png
+      - uses: actions/upload-pages-artifact@v5
+        if: matrix.name == 'docs'
+        with:
+          path: _site
+
+  # Needs "GitHub Actions" as the source in the repository's Pages settings.
+  publish-docs:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: linux
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v5
+        id: deployment
 
   macos:
     runs-on: macos-latest
