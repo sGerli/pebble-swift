@@ -19,6 +19,7 @@ PACKAGE = os.path.dirname(TOOLS)
 if TOOLS not in sys.path:
     sys.path.insert(0, TOOLS)
 
+import swift_ir  # noqa: E402
 import swift_object  # noqa: E402
 
 MINIMUM = (6, 4)
@@ -30,6 +31,8 @@ SWIFT_FLAGS = [
     "-wmo", "-Osize", "-parse-as-library",
     "-Xfrontend", "-target-cpu", "-Xfrontend", "cortex-m3",
     "-Xfrontend", "-disable-stack-protector",
+    # Copies of small functions in place of calls to them add up.
+    "-Xllvm", "-inline-threshold=0",
 ]  # fmt: skip
 # swiftc puts all data in one section, so an app that uses one class would get
 # the code of every class in the package. Its clang can give each its own.
@@ -105,9 +108,9 @@ class swift(Task.Task):
     def assemble(self, output):
         """Turns the LLVM code that swiftc wrote into an object file."""
         with open(output + ".ll", encoding="utf-8", errors="surrogateescape") as f:
-            code = f.read()
-        # Strings marked like this share a section, used or not.
-        code = re.sub(r"^(@.* = private) unnamed_addr constant \[", r"\1 constant [", code, flags=re.M)
+            code = swift_ir.rewrite(f.read())
+        if output == self.outputs[-1].abspath():
+            code = swift_ir.with_bss(code)
         with open(output + ".ll", "w", encoding="utf-8", errors="surrogateescape") as f:
             f.write(code)
         return subprocess.run(
@@ -186,7 +189,7 @@ def make_swift_task(self):
     inputs = [*app, *library, c_module.find_node("shim.h"), c_module.find_node("module.modulemap")]
     # A new version of the package may change only how things are compiled.
     tools = bld.root.find_node(TOOLS)
-    inputs += [tools.find_node("pebble_swift.py"), tools.find_node("swift_object.py")]
+    inputs += [tools.find_node("pebble_swift.py"), tools.find_node("swift_object.py"), tools.find_node("swift_ir.py")]
     inputs += [
         get_node_from_abspath(bld, header)
         for header in (env.RESOURCE_ID_HEADER, env.MESSAGE_KEYS_HEADER)

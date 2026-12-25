@@ -29,6 +29,8 @@ To make your own, start with <doc:GettingStarted>.
 
 - <doc:GettingStarted>
 - <doc:WritingText>
+- <doc:TalkingToThePhone>
+- <doc:KeepingAppsSmall>
 - <doc:UsingTheSDK>
 - ``PebbleApp``
 
@@ -38,12 +40,15 @@ To make your own, start with <doc:GettingStarted>.
 - ``Layer``
 - ``TextLayer``
 - ``BitmapLayer``
+- ``MenuLayer``
+- ``MenuCell``
 - ``Canvas``
 
 ### Drawing
 
 - ``Graphics``
 - ``Bitmap``
+- ``VectorImage``
 - ``Font``
 - ``GColor8``
 
@@ -52,6 +57,13 @@ To make your own, start with <doc:GettingStarted>.
 - ``GRect``
 - ``GPoint``
 - ``GSize``
+
+### Animation
+
+- ``Animation``
+- ``Layer/animate(to:duration:delay:curve:)``
+- ``Layer/stopAnimating()``
+- ``AnimationCurve``
 
 ### Buttons
 
@@ -63,6 +75,7 @@ To make your own, start with <doc:GettingStarted>.
 
 - ``Clock``
 - ``Time``
+- ``Timer``
 
 ### Text
 
@@ -77,9 +90,20 @@ To make your own, start with <doc:GettingStarted>.
 
 - ``Storage``
 
+### The phone
+
+- ``Phone``
+- ``Message``
+- ``OutgoingMessage``
+
 ### The watch
 
 - ``Platform``
+- ``Battery``
+- ``BatteryChargeState``
+- ``Accelerometer``
+- ``Health``
+- ``QuickView``
 
 ### Logging
 

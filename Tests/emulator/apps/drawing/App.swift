@@ -19,7 +19,7 @@ func isBlack(_ screen: OpaquePointer?, _ x: Int, _ y: Int) -> Bool {
   return row[x / 8] >> UInt8(x % 8) & 1 == 0
 }
 
-func draw(_ g: Graphics, _ bounds: GRect, _ dot: Bitmap) {
+func draw(_ g: Graphics, _ bounds: GRect, _ dot: Bitmap, _ box: VectorImage) {
   draws += 1
   g.setFill(.white)
   g.fill(bounds)
@@ -33,6 +33,11 @@ func draw(_ g: Graphics, _ bounds: GRect, _ dot: Bitmap) {
   g.stroke(square(30, 0))
   g.draw(dot, in: GRect(x: shift + 60, y: shift, width: 16, height: 16))
   g.text("MMM", in: GRect(x: shift, y: shift + 70, width: 60, height: 24), font: .gothic18Bold, color: .black)
+  g.draw(box, at: GPoint(x: shift + 60, y: shift + 25))
+  g.setStroke(.black, width: 3)
+  g.strokeArc(in: square(60, 40), from: 0, to: 180)
+  g.setFill(.black)
+  g.fillArc(in: square(60, 65), thickness: 5, from: 180, to: 360)
   guard draws == 1 else { return }
 
   check("bounds", bounds == GRect(x: 0, y: 0, width: Int(bounds.size.w), height: Int(bounds.size.h)))
@@ -44,6 +49,9 @@ func draw(_ g: Graphics, _ bounds: GRect, _ dot: Bitmap) {
   check("circle", isBlack(screen, 48, 60) && !isBlack(screen, 40, 60))
   check("rectangle", isBlack(screen, 40, 0) && !isBlack(screen, 40, 10))
   check("bitmap", isBlack(screen, 68, 8) && !isBlack(screen, 60, 0))
+  check("vector image", isBlack(screen, 68, 30) && !isBlack(screen, 68, 39))
+  check("arc", isBlack(screen, 79, 50) && !isBlack(screen, 61, 50) && !isBlack(screen, 70, 50))
+  check("filled arc", isBlack(screen, 62, 75) && !isBlack(screen, 77, 75) && !isBlack(screen, 70, 75))
   var ink = 0
   for y in 70..<94 { for x in 0..<60 where isBlack(screen, x, y) { ink += 1 } }
   check("text", ink > 40)
@@ -54,6 +62,9 @@ func draw(_ g: Graphics, _ bounds: GRect, _ dot: Bitmap) {
   func launch() {
     let dot = Bitmap(resource: RESOURCE_ID_DOT)
     check("bitmap bounds", dot?.bounds == GRect(x: 0, y: 0, width: 16, height: 16))
+    let box = VectorImage(resource: RESOURCE_ID_BOX)
+    check("vector image size", box?.size == GSize(width: 16, height: 12))
+    check("no such vector image", VectorImage(resource: RESOURCE_ID_DOT) == nil)
     check("no such bitmap", Bitmap(resource: 9999) == nil)
 
     let below = Window()
@@ -61,7 +72,7 @@ func draw(_ g: Graphics, _ bounds: GRect, _ dot: Bitmap) {
     let window = Window()
     let token = Token()
     let canvas = Canvas(frame: window.bounds) { g, bounds in
-      if let dot { draw(g, bounds, dot) }
+      if let dot, let box { draw(g, bounds, dot, box) }
       withExtendedLifetime(token) {}
     }
     window.add(canvas)

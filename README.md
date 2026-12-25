@@ -56,12 +56,15 @@ Resources, message keys and phone JavaScript work as in any Pebble project.
 
 | | |
 | --- | --- |
-| Screens | `Window`, `Layer`, `TextLayer`, `BitmapLayer`, `Canvas` |
-| Drawing | `Graphics`, `Bitmap`, `Font`, `GColor8.red` and the other 64 |
+| Screens | `Window`, `Layer`, `TextLayer`, `BitmapLayer`, `MenuLayer`, `Canvas` |
+| Drawing | `Graphics`, `Bitmap`, `VectorImage`, `Font`, `GColor8.red` and the other 64 |
+| Animation | `layer.animate(to: frame)`, `Animation.run { progress in }` |
 | Input | `window.onClick(.select) { }`, `window.onLongClick(.up) { }` |
-| Time | `Clock.everyMinute`, `Clock.everySecond`, `Clock.now` |
+| Time | `Clock.everyMinute`, `Clock.everySecond`, `Clock.now`, `Timer.after(milliseconds: 500) { }` |
 | Text | `FixedString<32>`, `label.setText("\(n) steps")` |
-| Storage | `Storage.set(1, 42)`, `Storage.int(1)` |
+| Storage | `Storage.set(1, 42)`, `Storage.int(1)`, `Storage.set(2, value: settings)` for a struct |
+| Phone | `Phone.open { message in }`, `Phone.send { $0.set(key, 1) }`, `Phone.isConnected` |
+| Watch | `Battery`, `Health`, `Accelerometer.onTap`, `QuickView` |
 | Other | `Platform.isRound`, `print("message")`, `log("message")` |
 
 What these create is freed when nothing uses it any more. A window stays while
@@ -82,8 +85,8 @@ work in Swift.
 
 ## Good to know
 
-**Use `FixedString`, not `String`.** The same label takes 4.4 KB as a
-`FixedString` app and 19.6 KB as a `String` one. It looks much the same:
+**Use `FixedString`, not `String`.** The same label takes 3.7 KB as a
+`FixedString` app and 18.7 KB as a `String` one. It looks much the same:
 
 ```swift
 label.setText("Steps: \(steps)")
@@ -116,8 +119,8 @@ emoji joined from several counts as several characters.
 
 **There is no `weak` or `unowned`** in Embedded Swift. A window drops its
 handlers when it closes, so using the window in them is fine. Do not use a
-layer or window inside its own `Canvas` drawing closure: they would keep each
-other forever.
+layer or window inside its own `Canvas` drawing closure, or a menu or its window
+in the menu's closures: they would keep each other forever.
 
 ## Watches
 

@@ -13,10 +13,13 @@ public struct FixedString<let capacity: Int>: ExpressibleByStringInterpolation, 
   /// Without the zero at the end.
   public private(set) var utf8Count = 0
 
+  /// Empty text.
   public init() {}
 
+  /// Text without values in it. `"..."` calls this.
   public init(stringLiteral text: StaticString) { append(text) }
 
+  /// Text with values in it. `"\( )"` calls this.
   public init(stringInterpolation text: StringInterpolation) { self = text.text }
 
   /// What may be in `\( )`: numbers, `StaticString` and `FixedString`.
@@ -27,6 +30,7 @@ public struct FixedString<let capacity: Int>: ExpressibleByStringInterpolation, 
 
     public mutating func appendLiteral(_ text: StaticString) { self.text.append(text) }
 
+    /// A text without values in it.
     public mutating func appendInterpolation(_ text: StaticString) { self.text.append(text) }
 
     /// `digits` is the least number of digits: 5 is "05" with 2.
@@ -34,21 +38,27 @@ public struct FixedString<let capacity: Int>: ExpressibleByStringInterpolation, 
       text.append(number, minimumDigits: digits)
     }
 
+    /// Another text.
     public mutating func appendInterpolation<let n: Int>(_ text: FixedString<n>) {
       self.text.append(text)
     }
   }
 
+  /// There is no text.
   public var isEmpty: Bool { utf8Count == 0 }
 
+  /// Adds text without values in it.
   public mutating func append(_ text: StaticString) { edit { $0.append(text) } }
 
+  /// `minimumDigits` puts zeros in front: 5 is "05" with 2.
   public mutating func append(_ number: Int, minimumDigits: Int = 1) {
     edit { $0.append(number, minimumDigits: minimumDigits) }
   }
 
+  /// Adds text up to its zero byte, such as one from the SDK.
   public mutating func append(cString: UnsafePointer<CChar>) { edit { $0.append(cString: cString) } }
 
+  /// Adds a copy of the text.
   public mutating func append<let n: Int>(_ text: FixedString<n>) { edit { $0.append(text) } }
 
   /// For the SDK's C functions. The pointer is good only while `body` runs.

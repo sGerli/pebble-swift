@@ -14,6 +14,7 @@ and `docs/superpowers/specs/` has the design and the reasons for it.
 | `Sources/Pebble/Pebble.docc/` | The documentation website's landing page and articles |
 | `Tools/pebble_swift.py` | The waf tool that compiles the package and the app |
 | `Tools/swift_object.py` | Cleans the compiled objects so that the SDK can link them |
+| `Tools/swift_ir.py` | Changes the LLVM code in between: no atomics, a section for each string, some `.bss` |
 | `Tools/gen_colors.py` | Writes `Sources/Pebble/Colors.swift`; do not edit that by hand |
 | `Tools/build_docs.py` | Builds the documentation website |
 | `Template/` | The starter project that users copy. The tests build their apps from it too |
@@ -51,7 +52,7 @@ The emulators need IPv6 on loopback; see `Tests/emulator/README.md`.
 
 ## Writing Swift here
 
-- **Size matters.** The template's app has to stay within 4096 bytes, which
+- **Size matters.** The template's app has to stay within 3840 bytes, which
   `test_sizes.py` checks. Code that every app links has to be small: `Layer`
   keeps its children in a linked list because an `Array` adds a kilobyte.
 - **No `String` by default.** It adds about 15 KB to an app. Take
@@ -59,6 +60,14 @@ The emulators need IPv6 on loopback; see `Tests/emulator/README.md`.
   like `setText(string:)`.
 - **No `weak` or `unowned`** in Embedded Swift. Whatever owns closures has to
   drop them at a clear time, as `Window` does when it closes.
+- **Closures get copied.** The compiler makes a copy of a function for each
+  closure passed to it. Put the work in `@inline(never)` functions that do not
+  take the closure, as `TextLayer.setText` and `Phone.send` do. Compare sizes with
+  `arm-none-eabi-nm -S --size-sort` before and after.
+- **The stack is small**, about 2 KB on older watches, and the system needs much of
+  it to draw. `MenuLayer` keeps its texts on the heap for that reason.
+- **One thread.** The build makes reference counting not atomic, so nothing here
+  may run Swift code outside of the app's own task, such as in a worker.
 - **Free what you create.** A type that wraps an SDK object destroys it in
   `deinit`, keeps what the SDK object points to, and exposes it as `raw`.
 - Wrap only what gains from it. Apps can call the SDK's C functions directly.

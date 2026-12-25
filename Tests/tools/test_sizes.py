@@ -26,7 +26,28 @@ def test_sizes(project):
     built(path)
     out = subprocess.run([arm("size"), elf(path)], check=True, capture_output=True, text=True).stdout
     # text, data and bss: all of it is loaded to memory.
-    assert int(out.splitlines()[1].split()[3]) <= 4096
+    assert int(out.splitlines()[1].split()[3]) <= 3840
+
+
+def test_no_atomics(project):
+    """There is one thread. See Tools/swift_ir.py."""
+    path = project()
+    built(path)
+    code = subprocess.run([arm("objdump"), "-d", elf(path)], check=True, capture_output=True, text=True).stdout
+    assert "swift_release" in code
+    assert not re.search(r"\t(ldrex|strex|dmb)", code)
+
+
+def test_memory_covers_got(project):
+    """Else older watches give the end of the app's data to its heap. An address
+    that the code uses more than once is in `.got`."""
+    fonts = ", ".join(f"Font.{name}.raw" for name in ("gothic14", "gothic18", "gothic24", "gothic28"))
+    path = project(f"import Pebble\n\n@main struct Demo: PebbleApp {{\n  func launch() {{ _ = ({fonts}) }}\n}}\n")
+    built(path)
+    command = [arm("readelf"), "-SW", elf(path)]
+    out = subprocess.run(command, check=True, capture_output=True, text=True).stdout
+    names = re.findall(r"^ *\[ *\d+\] (\.\S+)", out, re.M)
+    assert names.index(".got") < names.index(".bss")
 
 
 def test_text_builder_avoids_string(project):

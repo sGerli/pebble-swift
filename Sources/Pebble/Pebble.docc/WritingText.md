@@ -4,7 +4,7 @@ Show text without the memory that `String` takes.
 
 ## Overview
 
-An app that shows a label takes 4.4 KB with ``FixedString`` and 19.6 KB with
+An app that shows a label takes 3.7 KB with ``FixedString`` and 18.7 KB with
 `String`. Text written in place looks the same:
 
 ```swift

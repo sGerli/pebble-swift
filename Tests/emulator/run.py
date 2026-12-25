@@ -34,18 +34,24 @@ ENV.setdefault("SDL_VIDEODRIVER", "dummy")
 
 def make_project(app, platforms):
     """A project out of the template, the harness and the app. Files in the
-    app's resources/ become bitmaps named after them."""
+    app's resources/ become bitmaps named after them, or raw resources if they
+    are .pdc files. Its pkjs/ runs on the phone. What its pebble.json has goes into
+    the "pebble" part of package.json."""
     path = OUT / "build" / app
     shutil.rmtree(path, ignore_errors=True)
     shutil.copytree(ROOT / "Template", path, ignore=shutil.ignore_patterns("build", ".build", ".lock*"))
     shutil.rmtree(path / "src/swift")
-    shutil.copytree(APPS / app, path / "src/swift", ignore=shutil.ignore_patterns("resources", "expected.txt"))
+    other = shutil.ignore_patterns("resources", "pkjs", "expected.txt", "pebble.json")
+    shutil.copytree(APPS / app, path / "src/swift", ignore=other)
+    if (APPS / app / "pkjs").is_dir():
+        shutil.copytree(APPS / app / "pkjs", path / "src/pkjs")
     shutil.copy(HERE / "Harness.swift", path / "src/swift")
     media = []
     if (APPS / app / "resources").is_dir():
         shutil.copytree(APPS / app / "resources", path / "resources")
         for file in sorted((path / "resources").iterdir()):
-            media.append({"type": "bitmap", "name": file.stem.upper(), "file": file.name})
+            kind = "raw" if file.suffix == ".pdc" else "bitmap"
+            media.append({"type": kind, "name": file.stem.upper(), "file": file.name})
     package = json.loads((path / "package.json").read_text())
     package["name"] = app.replace("_", "-")
     package["pebble"].update(
@@ -55,6 +61,8 @@ def make_project(app, platforms):
         watchapp={"watchface": False},
         resources={"media": media},
     )
+    if (APPS / app / "pebble.json").exists():
+        package["pebble"].update(json.loads((APPS / app / "pebble.json").read_text()))
     (path / "package.json").write_text(json.dumps(package, indent=2))
     return path
 
@@ -113,6 +121,8 @@ class Emulator:
                     passed += 1
                 elif kind == "FAIL":
                     failed.append(name)
+                elif kind == "WANT" and name.startswith("emu-"):
+                    self.pebble(*name.split(), timeout=TIMEOUT)
                 elif kind == "WANT":
                     duration = "1000" if name.startswith("long ") else "100"
                     button = name.removeprefix("long ")

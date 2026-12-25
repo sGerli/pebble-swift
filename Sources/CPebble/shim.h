@@ -18,3 +18,26 @@ static inline void pebble_swift_log_int(uint8_t level, const char *file, int lin
 static inline void pebble_swift_log_out_of_memory(size_t size) {
   app_log(APP_LOG_LEVEL_ERROR, "pebble-swift", 0, "out of memory (%d bytes)", (int)size);
 }
+
+// Swift does not import a tuple's value.
+
+static inline const void *pebble_swift_tuple_data(const Tuple *tuple) {
+  return tuple->value->data;
+}
+
+/// NULL if it is not text.
+static inline const char *pebble_swift_tuple_string(const Tuple *tuple) {
+  return tuple && tuple->type == TUPLE_CSTRING && tuple->length ? tuple->value->cstring : NULL;
+}
+
+/// Returns false if it is not a number.
+static inline bool pebble_swift_tuple_int(const Tuple *tuple, int32_t *result) {
+  if (!tuple || (tuple->type != TUPLE_INT && tuple->type != TUPLE_UINT)) return false;
+  const bool is_signed = tuple->type == TUPLE_INT;
+  switch (tuple->length) {
+    case 1: *result = is_signed ? tuple->value->int8 : tuple->value->uint8; return true;
+    case 2: *result = is_signed ? tuple->value->int16 : tuple->value->uint16; return true;
+    case 4: *result = tuple->value->int32; return true;
+    default: return false;
+  }
+}

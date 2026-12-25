@@ -41,7 +41,7 @@ import Pebble
   func launch() {
     let window = Window()
     let label = TextLayer(frame: window.bounds, font: .gothic28Bold)
-    label.alignment = GTextAlignmentCenter
+    label.alignment = .center
     window.add(label)
 
     var count = Storage.int(1) ?? 0
@@ -64,7 +64,13 @@ import Pebble
   `capacity`.
 - **There is no `weak` or `unowned`.** Using a window in its own handlers is
   fine, because it drops them when it closes. Do not use a layer or window
-  inside its own `Canvas` drawing closure: neither would ever be freed.
+  inside its own `Canvas` drawing closure, or a `MenuLayer` or its window in the
+  menu's closures: neither would ever be freed.
+- **There is a Swift type for most services**, which takes a closure:
+  `Timer.after(milliseconds: 500) { }`, `layer.animate(to: frame)`,
+  `Phone.open { message in }` and `Phone.send { $0.set(MESSAGE_KEY_Request, 1) }`,
+  `Battery.onChange { }`, `Health.today(.steps)`, `QuickView.onChange { }`.
+  `Storage.set(1, value: settings)` stores a whole struct.
 - **`uppercased()` and `lowercased()` do not link**, and strings compare by
   code point.
 - **Any function of the SDK's C API can be called directly**, such as
