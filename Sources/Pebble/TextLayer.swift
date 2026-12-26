@@ -102,7 +102,7 @@ public final class TextLayer: Layer {
     }
   }
 
-  /// For text that is a `String` already. Using `String` makes an app about 15 KB
+  /// For text that is a `String` already. Using `String` makes an app about 10 KB
   /// larger; the other forms do not.
   public func setText(string: String) {
     setText { $0.append(string: string) }

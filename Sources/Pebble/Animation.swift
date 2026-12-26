@@ -32,8 +32,9 @@ public final class Animation {
   }
 
   private var raw: OpaquePointer?
-  private let update: (Progress) -> Void
-  private let onEnd: ((Bool) -> Void)?
+  // Let go of at the end: they may use an object that keeps the animation.
+  private var update: ((Progress) -> Void)?
+  private var onEnd: ((Bool) -> Void)?
 
   /// It has not ended. True also while it waits for its delay.
   public var isRunning: Bool { raw != nil }
@@ -62,7 +63,7 @@ public final class Animation {
     guard let raw else {
       // Not its argument: the compiler would copy this function for each closure.
       show(65535)
-      self.onEnd?(true)
+      finish(true)
       return
     }
     // Until end().
@@ -84,8 +85,15 @@ public final class Animation {
   private func end(isFinished: Bool) {
     if raw == nil { return }
     raw = nil
-    onEnd?(isFinished)
+    finish(isFinished)
     Unmanaged.passUnretained(self).release()
+  }
+
+  private func finish(_ isFinished: Bool) {
+    let action = onEnd
+    update = nil
+    onEnd = nil
+    action?(isFinished)
   }
 
   fileprivate static func from(_ context: UnsafeMutableRawPointer?) -> Animation {
@@ -94,7 +102,7 @@ public final class Animation {
 
   fileprivate func show(_ progress: Int32) {
     // The closure may stop the animation, which frees it.
-    withExtendedLifetime(self) { update(Progress(raw: Int(progress))) }
+    withExtendedLifetime(self) { update?(Progress(raw: Int(progress))) }
   }
 }
 

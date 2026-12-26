@@ -16,7 +16,7 @@ public enum Storage {
     persist_get_size(key) == MemoryLayout<Bool>.size ? persist_read_bool(key) : nil
   }
 
-  /// Text, as a `String`, which makes an app about 15 KB larger.
+  /// Text, as a `String`, which makes an app about 10 KB larger.
   public static func string(_ key: UInt32) -> String? {
     withStoredCString(key) { String(cString: $0) }
   }

@@ -56,7 +56,7 @@ import Pebble
 }
 ```
 
-- **Use `FixedString<32>`, not `String`.** `String` adds about 15 KB, and
+- **Use `FixedString<32>`, not `String`.** `String` adds about 10 KB, and
   memory is scarce. `setText("Steps: \(n)")`, `print` and `log` already avoid it.
   Numbers, `StaticString` and `FixedString` can go in `\( )`;
   `\(minute, digits: 2)` pads with zeros.

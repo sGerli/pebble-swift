@@ -44,8 +44,8 @@ func tryTimers(then next: @escaping () -> Void) {
     check("once", fired == 1 && !once.isActive)
     check("repeated until cancelled in its action", repeated == 3 && repeating?.isActive == false)
     repeating = nil
-    // Two are gone when the closures here are.
-    check("timer freed", tokensFreed >= 1)
+    // Though this keeps two of the timers.
+    check("closures freed", tokensFreed == 3 && !cancelled.isActive)
     next()
   }
 }
@@ -76,7 +76,8 @@ func tryAnimations(_ window: Window) {
   // Nothing else keeps this one.
   AnimatedLayer(frame: target).animate(to: GRect(x: 0, y: 0, width: 1, height: 1), duration: 100)
   check("kept while it moves", layersFreed == 0)
-  running = .run(duration: 5000, { _ in }, onEnd: finish)
+  let other = Token()
+  running = .run(duration: 5000, { _ in withExtendedLifetime(other) {} }, onEnd: finish)
 
   Timer.after(milliseconds: 700) {
     check("frames", steps > 2 && isInOrder)
@@ -92,6 +93,7 @@ func tryAnimations(_ window: Window) {
     check("stopped", running?.isRunning == false && stops == 1)
     running?.stop()
     check("stopped once", stops == 1)
+    check("closure of a stopped one freed", tokensFreed == 5)
     running = nil
     Timer.after(milliseconds: 100) {
       check("stays there", stopped.frame == place)

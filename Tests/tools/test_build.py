@@ -3,10 +3,11 @@ import json
 import os
 import shutil
 import struct
+import subprocess
 import zipfile
 import zlib
 
-from conftest import ROOT, SDK, build, built
+from conftest import ROOT, SDK, arm, build, built
 
 ALL = ["aplite", "basalt", "chalk", "diorite", "emery", "flint", "gabbro"]
 
@@ -41,6 +42,25 @@ def test_only_changes_recompile(project):
     app.write_text(APP.replace("true", "false"))
     built(path)
     assert obj.stat().st_mtime_ns != first
+
+
+def test_c_can_call_swift(project):
+    path = project(APP + """
+@c func from_swift(_ n: Int32) -> Int32 { n + 1 }
+@c public func too(_ n: Int32) -> Int32 { n + 2 }
+""")
+    (path / "src/c").mkdir()
+    (path / "src/c/a.c").write_text(
+        "int from_swift(int n), too(int n);\n"
+        "__attribute__((constructor)) void from_c(void) { from_swift(too(1)); }\n"
+    )
+    script = path / "wscript"
+    before = script.read_text()
+    script.write_text(before.replace("source=[]", "source=ctx.path.ant_glob('src/c/*.c')"))
+    assert script.read_text() != before
+    built(path)
+    names = subprocess.run([arm("nm"), path / "build/emery/pebble-app.elf"], capture_output=True, text=True).stdout
+    assert " from_c\n" in names and " from_swift\n" in names
 
 
 def png(size):
@@ -107,6 +127,22 @@ def test_swiftc_without_embedded_arm(project, tmp_path):
     refused(build(project(APP), SWIFTC=str(other)))
 
 
+def test_swiftc_without_lld(project, tmp_path):
+    swiftc, resources = tmp_path / "usr/bin/swiftc", tmp_path / "usr/lib/swift"
+    library = resources / "embedded/Swift.swiftmodule/armv7em-none-none-eabi.swiftmodule"
+    for file in (swiftc.with_name("clang"), library):
+        file.parent.mkdir(parents=True)
+        file.touch()
+    swiftc.write_text(
+        "#!/bin/sh\ncase \"$1\" in --version) echo 'Swift version 6.4.4';;"
+        f" *) echo '{{\"paths\": {{\"runtimeResourcePath\": \"{resources}\"}}}}';; esac\n"
+    )
+    swiftc.chmod(0o755)
+    result = build(project(APP), SWIFTC=str(swiftc))
+    refused(result)
+    assert "ld.lld" in result.stdout
+
+
 def test_swift_error_shows_file_and_line(project):
     result = build(project(APP.replace("@main", "let x: Int = true\n@main")))
     assert result.returncode != 0
@@ -139,7 +175,7 @@ def test_new_build_tool_recompiles(project, tmp_path):
     path = project(APP)
     obj = path / "build/emery/App.o"
     built(path, PEBBLE_SWIFT_PATH=str(package))
-    for name in ("pebble_swift.py", "swift_object.py"):
+    for name in ("pebble_swift.py", "swift_object.py", "swift_ir.py"):
         before = obj.stat().st_mtime_ns
         with open(package / "Tools" / name, "a") as f:
             f.write("# changed\n")

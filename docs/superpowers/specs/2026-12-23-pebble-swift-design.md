@@ -91,8 +91,8 @@ re-exports `CPebble`, so apps can always drop to C. Neither contains C source
 files.
 
 **Build tool.** `ctx.load('pebble_swift')` adds one call, `ctx.pebble_swift()`,
-which compiles `Pebble` and then the app for each platform, cleans both objects,
-and hands them to the SDK's link step. It also writes `compile_commands.json`.
+which compiles `Pebble` and then the app for each platform, optimizes them
+together into one object, cleans it, and hands it to the SDK's link step. It also writes `compile_commands.json`.
 
 **Template.** A normal Pebble project with a `Package.swift` naming the
 dependency. `pebble build` runs `swift package resolve` if the package is not

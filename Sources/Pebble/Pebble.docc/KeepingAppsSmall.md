@@ -10,22 +10,23 @@ others. The build
 shows what the code takes, and `heap_bytes_free()` what is left while the app
 runs.
 
-You only pay for what you use. A watchface with the time takes about 3.7 KB. This
-is what the first use of other parts adds to the code:
+The build leaves out what an app does not use, also single methods of a type that
+it does use. A watchface with the time takes about 3.3 KB. This is what the first
+use of other parts adds to the code:
 
 | | Bytes |
 | --- | --- |
-| ``Health/today(_:)`` | 110 |
-| ``Accelerometer/onTap(_:)`` | 170 |
-| ``Storage/value(_:as:)`` and ``Storage/set(_:value:)`` | 210 |
+| ``Health/today(_:)`` | 100 |
+| ``Accelerometer/onTap(_:)`` | 150 |
+| ``Storage/value(_:as:)`` and ``Storage/set(_:value:)`` | 180 |
 | ``Battery/onChange(_:)`` | 220 |
-| ``QuickView/onChange(_:)`` | 290 |
-| ``Timer`` | 290 |
-| ``Layer/animate(to:duration:delay:curve:)`` | 350 |
+| ``QuickView/onChange(_:)`` | 270 |
+| ``Layer/animate(to:duration:delay:curve:)`` | 290 |
+| ``Timer`` | 310 |
 | ``Animation/run(duration:delay:curve:_:onEnd:)`` | 690 |
-| ``Phone``, to send and receive | 1,120 |
-| ``MenuLayer`` | 1,410 |
-| `String` | 15,000 |
+| ``Phone``, to send and receive | 900 |
+| ``MenuLayer`` | 2,450 |
+| `String` | 10,500 |
 
 ## Save memory
 

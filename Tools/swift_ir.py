@@ -1,4 +1,4 @@
-"""Changes the LLVM code from swiftc, before clang makes an object file of it."""
+"""Changes the LLVM code from swiftc, before it is made into an object file."""
 
 import re
 
@@ -64,5 +64,24 @@ def with_bss(code):
     )
 
 
+def with_weak_stubs(code):
+    """Where a class's method is unused, Swift points it at a stub that stops the
+    app. The app and the package may both do that for the same method, or only
+    one of them: a weak symbol gives way to the other's."""
+    return re.sub(
+        r"^(@.+? = )((?:\w+ )*?alias .*@_swift_dead_method_stub)$", r"\1weak \2", code, flags=re.M
+    )
+
+
+def names_for_c(code):
+    """The names of functions and variables that C may use. Those that Swift
+    code has for itself have a `$`. What is not public is `hidden`, but C in the
+    same app can use it."""
+    local = r"(?!(?:internal|private|linkonce|linkonce_odr|weak|weak_odr|available_externally|external) )"
+    return re.findall(rf"^define {local}[^@]*@([A-Za-z_]\w*)\(", code, re.M) + re.findall(
+        rf"^@([A-Za-z_]\w*) = {local}(?:\w+ )*(?:global|constant) ", code, re.M
+    )
+
+
 def rewrite(code):
-    return without_atomics(with_separate_strings(code))
+    return with_weak_stubs(without_atomics(with_separate_strings(code)))

@@ -1,5 +1,5 @@
 /// Text in a fixed amount of memory, for use in place of `String`, which makes
-/// an app about 15 KB larger. It needs no heap.
+/// an app about 10 KB larger. It needs no heap.
 ///
 ///     let text: FixedString<32> = "Steps: \(steps)"
 ///     label.setText("\(hour):\(minute, digits: 2)")
