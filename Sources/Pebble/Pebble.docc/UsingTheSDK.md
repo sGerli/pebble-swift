@@ -18,6 +18,17 @@ These are described in the
 C macros that build a struct, and functions with `...`, do not come over. Write
 `GRect(x: 0, y: 0, width: 10, height: 10)`, `GColor8.red` and `print("...")`.
 
+## C files of your own
+
+To add C files to an app, give them to `pbl_build` in `wscript`:
+`source=ctx.path.ant_glob('src/c/*.c')`. They can call Swift functions that are
+marked `@c`, and use the SDK's functions, but no others of this package or of
+Swift:
+
+```swift
+@c func next(_ number: Int32) -> Int32 { number + 1 }
+```
+
 ## Differences between watches
 
 ``Platform`` tells what the watch has. The SDK's defines without a value work

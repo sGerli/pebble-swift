@@ -73,10 +73,13 @@ def with_weak_stubs(code):
     )
 
 
-def c_functions(code):
-    """The names of functions that Swift made for C, which may call them."""
-    return re.findall(
-        r"^define (?!.*\b(?:hidden|internal|private|linkonce_odr) .*@)[^@]*@([A-Za-z_]\w*)\(", code, re.M
+def names_for_c(code):
+    """The names of functions and variables that C may use. Those that Swift
+    code has for itself have a `$`. What is not public is `hidden`, but C in the
+    same app can use it."""
+    local = r"(?!(?:internal|private|linkonce|linkonce_odr|weak|weak_odr|available_externally|external) )"
+    return re.findall(rf"^define {local}[^@]*@([A-Za-z_]\w*)\(", code, re.M) + re.findall(
+        rf"^@([A-Za-z_]\w*) = {local}(?:\w+ )*(?:global|constant) ", code, re.M
     )
 
 

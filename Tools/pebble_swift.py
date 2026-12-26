@@ -44,7 +44,7 @@ CLANG_FLAGS = [
 # Links the package and the app into one object file, knowing all that calls
 # them: what nothing uses is left out, also from classes that an app does use.
 LLD_FLAGS = [
-    "-pie", "--entry=main", "--gc-sections", "--unresolved-symbols=ignore-all",
+    "-pie", "--entry=0", "--gc-sections", "--unresolved-symbols=ignore-all",
     "--lto-O2", "-plugin-opt=mcpu=cortex-m3",
     # Only functions that take less room than a call to them.
     "-mllvm", "-inline-threshold=-10",
@@ -80,8 +80,10 @@ def _check(swiftc):
         resources = ""
     library = os.path.join(resources, "embedded", "Swift.swiftmodule", TARGET + ".swiftmodule")
     clang = os.path.normpath(os.path.join(resources, "..", "..", "bin", "clang"))
-    if not all(os.path.exists(f) for f in (library, clang, _lld(clang))):
+    if not os.path.exists(library) or not os.path.exists(clang):
         return f"{swiftc} has no Embedded Swift for ARM, as the one in Xcode", None, None
+    if not os.path.exists(_lld(clang)):
+        return f"{swiftc} has no ld.lld next to its clang", None, None
     return None, match[0], clang
 
 
@@ -130,7 +132,7 @@ class swift(Task.Task):
                 code = swift_ir.rewrite(f.read())
             if file == files[-1]:
                 code = swift_ir.with_bss(code)
-                link += [f"--undefined={name}" for name in swift_ir.c_functions(code)]
+                link += [f"--undefined={name}" for name in swift_ir.names_for_c(code)]
             with open(file, "w", encoding="utf-8", errors="surrogateescape") as f:
                 f.write(code)
             if subprocess.run([clang, *CLANG_FLAGS, "-c", file, "-o", file + ".bc"]).returncode:

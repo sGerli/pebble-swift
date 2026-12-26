@@ -9,7 +9,8 @@ public final class Timer {
   private var raw: OpaquePointer?
   private let milliseconds: UInt32
   private let repeats: Bool
-  private let action: () -> Void
+  // Let go of at the end: it may use an object that keeps the timer.
+  private var action: (() -> Void)?
 
   /// It has not fired yet, or will fire again.
   public var isActive: Bool { raw != nil }
@@ -41,6 +42,7 @@ public final class Timer {
     guard let raw else { return }
     app_timer_cancel(raw)
     self.raw = nil
+    action = nil
     Unmanaged.passUnretained(self).release()
   }
 
@@ -52,9 +54,10 @@ public final class Timer {
         let timer = Unmanaged<Timer>.fromOpaque(context!).takeRetainedValue()
         timer.raw = nil
         // Before the action, which may cancel it.
-        if timer.repeats { timer.start() }
-        withExtendedLifetime(timer) { timer.action() }
+        let action = timer.action
+        if timer.repeats { timer.start() } else { timer.action = nil }
+        action?()
       }, Unmanaged.passUnretained(self).toOpaque())
-    if raw != nil { _ = Unmanaged.passRetained(self) }
+    if raw != nil { _ = Unmanaged.passRetained(self) } else { action = nil }
   }
 }

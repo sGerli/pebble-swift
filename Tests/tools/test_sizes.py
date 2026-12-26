@@ -17,8 +17,8 @@ BUILDER = """import Pebble
 """
 
 
-def elf(path):
-    return str(path / "build/emery/pebble-app.elf")
+def elf(path, platform="emery"):
+    return str(path / f"build/{platform}/pebble-app.elf")
 
 
 def test_sizes(project):
@@ -42,9 +42,9 @@ def test_memory_covers_got(project):
     """Else older watches give the end of the app's data to its heap. An address
     that the code uses more than once is in `.got`."""
     fonts = ", ".join(f"Font.{name}.raw" for name in ("gothic14", "gothic18", "gothic24", "gothic28"))
-    path = project(f"import Pebble\n\n@main struct Demo: PebbleApp {{\n  func launch() {{ _ = ({fonts}) }}\n}}\n")
+    path = project(f"import Pebble\n\n@main struct Demo: PebbleApp {{\n  func launch() {{ _ = ({fonts}) }}\n}}\n", ("aplite",))
     built(path)
-    command = [arm("readelf"), "-SW", elf(path)]
+    command = [arm("readelf"), "-SW", elf(path, "aplite")]
     out = subprocess.run(command, check=True, capture_output=True, text=True).stdout
     names = re.findall(r"^ *\[ *\d+\] (\.\S+)", out, re.M)
     assert names.index(".got") < names.index(".bss")
