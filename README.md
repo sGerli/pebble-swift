@@ -18,7 +18,7 @@ import Pebble
 }
 ```
 
-That is a complete watchface. It takes about 4 KB of the watch's memory.
+That is a complete watchface. It takes about 3.4 KB of the watch's memory.
 
 **Status:** early. Tested in the emulators, not yet on a watch. Builds on Linux
 and macOS.
@@ -85,8 +85,8 @@ work in Swift.
 
 ## Good to know
 
-**Use `FixedString`, not `String`.** The same label takes 3.7 KB as a
-`FixedString` app and 18.7 KB as a `String` one. It looks much the same:
+**Use `FixedString`, not `String`.** The same label takes 3.2 KB as a
+`FixedString` app and 13.7 KB as a `String` one. It looks much the same:
 
 ```swift
 label.setText("Steps: \(steps)")

@@ -26,7 +26,7 @@ def test_sizes(project):
     built(path)
     out = subprocess.run([arm("size"), elf(path)], check=True, capture_output=True, text=True).stdout
     # text, data and bss: all of it is loaded to memory.
-    assert int(out.splitlines()[1].split()[3]) <= 3840
+    assert int(out.splitlines()[1].split()[3]) <= 3584
 
 
 def test_no_atomics(project):
@@ -83,6 +83,25 @@ def test_unused_classes_are_left_out(project):
     assert b"BitmapLayer" not in data
     assert b"RESOURCE_ID_GOTHIC_24\0" in data
     assert b"RESOURCE_ID_GOTHIC_14\0" not in data
+
+
+def test_unused_methods_are_left_out(project):
+    """Also those of a class that the app does use."""
+    path = project(BUILDER)
+    built(path)
+    symbols = subprocess.run([arm("nm"), elf(path)], check=True, capture_output=True, text=True).stdout
+    assert "Pebble5Layer" in symbols
+    assert "removeFromParent" not in symbols
+
+
+def test_launch_gives_its_stack_back(project):
+    """In main, its text would stay on the stack for as long as the app runs."""
+    path = project(BUILDER.replace("window.push()", 'print("\\(window.bounds.size.w) wide")'))
+    built(path)
+    code = subprocess.run([arm("objdump"), "-d", elf(path)], check=True, capture_output=True, text=True).stdout
+    main = code.partition(" <main>:")[2].partition("\n\n")[0]
+    assert main
+    assert sum(map(int, re.findall(r"\tsubw?\t(?:sp, )?sp, #(\d+)", main))) <= 64
 
 
 def test_readme_example_builds(project):

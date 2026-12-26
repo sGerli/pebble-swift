@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 from conftest import SWIFTC
 
-from swift_ir import with_separate_strings, without_atomics
+from swift_ir import c_functions, with_separate_strings, with_weak_stubs, without_atomics
 
 # Runs on this computer: the changes are the same for every target.
 PROGRAM = """
@@ -65,3 +65,22 @@ def test_unknown_operations_stay():
 def test_strings_get_sections():
     line = '@".str" = private unnamed_addr constant [2 x i8] c"a\\00"'
     assert with_separate_strings(line) == '@".str" = private constant [2 x i8] c"a\\00"'
+
+
+def test_stubs_give_way():
+    line = '@"$e1A1BC1fyyF" = alias void (), ptr @_swift_dead_method_stub'
+    assert with_weak_stubs(line) == '@"$e1A1BC1fyyF" = weak alias void (), ptr @_swift_dead_method_stub'
+    other = '@"$e1A1BC1fyyF" = alias void (), ptr @"$e1A1BC1gyyF"'
+    assert with_weak_stubs(other) == other
+
+
+def test_functions_for_c():
+    code = """
+define protected i32 @from_swift(i32 %0) local_unnamed_addr #0 {
+define hidden void @"$e1A1fyyF"() #0 {
+define linkonce_odr hidden void @swift_release(ptr %0) #0 {
+define protected swiftcc void @"$e1A1gyyF"() #0 {
+define internal void @only_here() #0 {
+declare void @from_c()
+"""
+    assert c_functions(code) == ["from_swift"]

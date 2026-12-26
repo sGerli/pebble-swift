@@ -3,10 +3,11 @@ import json
 import os
 import shutil
 import struct
+import subprocess
 import zipfile
 import zlib
 
-from conftest import ROOT, SDK, build, built
+from conftest import ROOT, SDK, arm, build, built
 
 ALL = ["aplite", "basalt", "chalk", "diorite", "emery", "flint", "gabbro"]
 
@@ -41,6 +42,21 @@ def test_only_changes_recompile(project):
     app.write_text(APP.replace("true", "false"))
     built(path)
     assert obj.stat().st_mtime_ns != first
+
+
+def test_c_can_call_swift(project):
+    path = project(APP + "\n@c public func from_swift(_ n: Int32) -> Int32 { n + 1 }\n")
+    (path / "src/c").mkdir()
+    (path / "src/c/a.c").write_text(
+        "int from_swift(int n);\n__attribute__((constructor)) void from_c(void) { from_swift(1); }\n"
+    )
+    script = path / "wscript"
+    before = script.read_text()
+    script.write_text(before.replace("source=[]", "source=ctx.path.ant_glob('src/c/*.c')"))
+    assert script.read_text() != before
+    built(path)
+    names = subprocess.run([arm("nm"), path / "build/emery/pebble-app.elf"], capture_output=True, text=True).stdout
+    assert " from_c\n" in names and " from_swift\n" in names
 
 
 def png(size):

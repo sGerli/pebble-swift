@@ -39,7 +39,18 @@ SWIFT_FLAGS = [
 CLANG_FLAGS = [
     "--target=" + TARGET, "-mcpu=cortex-m3", "-mfloat-abi=soft", "-fPIC", "-Oz",
     "-ffunction-sections", "-fdata-sections", "-mno-global-merge",
-    "-Wno-override-module",
+    "-Wno-override-module", "-flto",
+]  # fmt: skip
+# Links the package and the app into one object file, knowing all that calls
+# them: what nothing uses is left out, also from classes that an app does use.
+LLD_FLAGS = [
+    "-pie", "--entry=main", "--gc-sections", "--unresolved-symbols=ignore-all",
+    "--lto-O2", "-plugin-opt=mcpu=cortex-m3",
+    # Only functions that take less room than a call to them.
+    "-mllvm", "-inline-threshold=-10",
+    # What launch() keeps on the stack would stay there, in main, while the app
+    # runs. Older watches have 2 KB of stack in all.
+    "-mllvm", "-inline-max-stacksize=16",
 ]  # fmt: skip
 
 
@@ -48,6 +59,10 @@ def _output(command):
         return subprocess.run(command, capture_output=True, text=True, check=True).stdout
     except (OSError, subprocess.CalledProcessError):
         return None
+
+
+def _lld(clang):
+    return os.path.join(os.path.dirname(clang), "ld.lld")
 
 
 def _check(swiftc):
@@ -65,7 +80,7 @@ def _check(swiftc):
         resources = ""
     library = os.path.join(resources, "embedded", "Swift.swiftmodule", TARGET + ".swiftmodule")
     clang = os.path.normpath(os.path.join(resources, "..", "..", "bin", "clang"))
-    if not os.path.exists(library) or not os.path.exists(clang):
+    if not all(os.path.exists(f) for f in (library, clang, _lld(clang))):
         return f"{swiftc} has no Embedded Swift for ARM, as the one in Xcode", None, None
     return None, match[0], clang
 
@@ -96,25 +111,34 @@ class swift(Task.Task):
         # Clang does not notice new resource IDs and message keys in a header
         # it has already made a module of.
         shutil.rmtree(self.env.SWIFT_MODULE_CACHE, ignore_errors=True)
-        for command, output in zip(self.env.SWIFT_COMMANDS, self.outputs):
-            if subprocess.run(command).returncode or self.assemble(output.abspath()):
-                return 1
-            try:
-                swift_object.clean(output.abspath(), self.env.SWIFT_OBJCOPY)
-            except swift_object.UnsupportedRelocation as error:
-                self.generator.bld.fatal(f"{output.name}: {error}")
+        output = self.outputs[0].abspath()
+        if any(subprocess.run(command).returncode for command in self.env.SWIFT_COMMANDS):
+            return 1
+        if self.assemble(self.env.SWIFT_CODE, output):
+            return 1
+        try:
+            swift_object.clean(output, self.env.SWIFT_OBJCOPY)
+        except swift_object.UnsupportedRelocation as error:
+            self.generator.bld.fatal(f"{self.outputs[0].name}: {error}")
         return 0
 
-    def assemble(self, output):
-        """Turns the LLVM code that swiftc wrote into an object file."""
-        with open(output + ".ll", encoding="utf-8", errors="surrogateescape") as f:
-            code = swift_ir.rewrite(f.read())
-        if output == self.outputs[-1].abspath():
-            code = swift_ir.with_bss(code)
-        with open(output + ".ll", "w", encoding="utf-8", errors="surrogateescape") as f:
-            f.write(code)
+    def assemble(self, files, output):
+        """Turns the LLVM code that swiftc wrote into one object file."""
+        clang, link = self.env.SWIFT_CLANG, []
+        for file in files:
+            with open(file, encoding="utf-8", errors="surrogateescape") as f:
+                code = swift_ir.rewrite(f.read())
+            if file == files[-1]:
+                code = swift_ir.with_bss(code)
+                link += [f"--undefined={name}" for name in swift_ir.c_functions(code)]
+            with open(file, "w", encoding="utf-8", errors="surrogateescape") as f:
+                f.write(code)
+            if subprocess.run([clang, *CLANG_FLAGS, "-c", file, "-o", file + ".bc"]).returncode:
+                return 1
+            link.append(file + ".bc")
+        # The program itself is of no use: the SDK links its own, with the C code.
         return subprocess.run(
-            [self.env.SWIFT_CLANG, *CLANG_FLAGS, "-c", output + ".ll", "-o", output]
+            [_lld(clang), *LLD_FLAGS, *link, "--lto-obj-path=" + output, "-o", output + ".elf"]
         ).returncode
 
 
@@ -164,7 +188,8 @@ def make_swift_task(self):
     library = bld.root.find_node(PACKAGE).find_node("Sources/Pebble").ant_glob("**/*.swift")
     c_module = bld.root.find_node(PACKAGE).find_node("Sources/CPebble")
     out = bld.path.get_bld().make_node(env.BUILD_DIR)
-    library_object, app_object = out.make_node("Pebble.o"), out.make_node("App.o")
+    app_object = out.make_node("App.o")
+    env.SWIFT_CODE = [out.make_node(name).abspath() for name in ("Pebble.ll", "App.ll")]
 
     env.SWIFT_MODULE_CACHE = out.make_node("swift-module-cache").abspath()
     compiler = [env.SWIFTC, *SWIFT_FLAGS, "-module-cache-path", env.SWIFT_MODULE_CACHE]
@@ -178,9 +203,9 @@ def make_swift_task(self):
     module = out.make_node("Pebble.swiftmodule").abspath()
     env.SWIFT_COMMANDS = [
         [*compiler, "-module-name", "Pebble", "-emit-module", "-emit-module-path", module,
-         "-emit-ir", *(n.abspath() for n in library), "-o", library_object.abspath() + ".ll"],
+         "-emit-ir", *(n.abspath() for n in library), "-o", env.SWIFT_CODE[0]],
         [*compiler, "-module-name", "App",
-         "-emit-ir", *(n.abspath() for n in app), "-o", app_object.abspath() + ".ll"],
+         "-emit-ir", *(n.abspath() for n in app), "-o", env.SWIFT_CODE[1]],
     ]  # fmt: skip
     if env.PLATFORM_NAME == _editor_platform(bld):
         _write_compile_commands(bld, zip(env.SWIFT_COMMANDS, (library, app)))
@@ -194,7 +219,7 @@ def make_swift_task(self):
         get_node_from_abspath(bld, header)
         for header in (env.RESOURCE_ID_HEADER, env.MESSAGE_KEYS_HEADER)
     ]
-    task = self.create_task("swift", inputs, [library_object, app_object])
+    task = self.create_task("swift", inputs, [app_object])
     task.env = env
     # What `use` links into the program.
     self.compiled_tasks = [task]
