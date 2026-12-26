@@ -25,9 +25,11 @@ static inline const void *pebble_swift_tuple_data(const Tuple *tuple) {
   return tuple->value->data;
 }
 
-/// NULL if it is not text.
+/// NULL if it is not text, or has no zero at its end: reading it would go on into
+/// what comes after it.
 static inline const char *pebble_swift_tuple_string(const Tuple *tuple) {
-  return tuple && tuple->type == TUPLE_CSTRING && tuple->length ? tuple->value->cstring : NULL;
+  if (!tuple || tuple->type != TUPLE_CSTRING || !tuple->length) return NULL;
+  return tuple->value->data[tuple->length - 1] == 0 ? tuple->value->cstring : NULL;
 }
 
 /// Returns false if it is not a number.

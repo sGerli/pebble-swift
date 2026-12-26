@@ -11,6 +11,8 @@ public enum Phone {
   /// One that did not fit. The system does not let go of an outbox without
   /// sending it, so the next message has to start over in it.
   nonisolated(unsafe) private static var unsent: UnsafeMutablePointer<DictionaryIterator>?
+  /// The system opens messages only once.
+  nonisolated(unsafe) private static var isOpen = false
   nonisolated(unsafe) private static var connection: ((Bool) -> Void)?
 
   /// Starts receiving and sending. Call it once, at launch: the JavaScript can
@@ -38,7 +40,10 @@ public enum Phone {
     app_message_register_outbox_failed { _, reason, _ in
       Phone.finish(Phone.report(notSent, reason))
     }
-    return report("messages not open:", app_message_open(UInt32(inbox), UInt32(outbox)))
+    if !isOpen {
+      isOpen = report("messages not open:", app_message_open(UInt32(inbox), UInt32(outbox)))
+    }
+    return isOpen
   }
 
   /// Sends the values that `build` sets. `onResult` later gets whether the phone
@@ -100,6 +105,17 @@ public enum Phone {
       ConnectionHandlers(
         pebble_app_connection_handler: { Phone.connection?($0) },
         pebblekit_connection_handler: nil))
+  }
+
+  /// Ends the calls of `open`, `send` and `onConnectionChange`, and lets go of
+  /// their closures. The memory for messages is not given back: a later `open`
+  /// uses it again, whatever sizes it asks for.
+  public static func stop() {
+    app_message_deregister_callbacks()
+    connection_service_unsubscribe()
+    receive = nil
+    result = nil
+    connection = nil
   }
 
   private static func finish(_ succeeded: Bool) {
