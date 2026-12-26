@@ -50,7 +50,9 @@ The first build downloads the version of this package that `Package.swift` asks
 for. To use a copy you are working on instead, set `PEBBLE_SWIFT_PATH` to its
 folder. `SWIFTC` picks a compiler that is not first on `PATH`.
 
-Resources, message keys and phone JavaScript work as in any Pebble project.
+Resources, message keys and phone JavaScript work as in any Pebble project. So do
+the Pebble app's [plugins](https://developer.repebble.com/guides/plugins/), for
+the weather and more.
 
 ## What there is
 

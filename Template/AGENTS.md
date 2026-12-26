@@ -25,6 +25,9 @@ Pebble SDK.
   and message keys. `watchapp.watchface` is `true` for a watchface and `false`
   for an app. Never change the `uuid` of an app that has been released.
 - `src/pkjs/index.js`, if there is one, runs on the phone.
+  For the weather, the calendar or the phone's battery, read the Pebble app's
+  [plugins](https://developer.repebble.com/guides/plugins/) there, rather than a
+  web service that needs a key.
 - `Package.swift` says which version of pebble-swift to use. After changing it,
   delete `.build` and build again.
 - `wscript` is the build. It rarely needs changes.

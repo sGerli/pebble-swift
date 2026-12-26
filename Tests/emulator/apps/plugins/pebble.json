@@ -1,0 +1,4 @@
+{
+  "messageKeys": ["Celsius", "Condition"],
+  "usesPermissions": [{"name": "Location", "reason": "To show the weather", "required": true}]
+}
