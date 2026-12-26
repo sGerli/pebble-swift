@@ -43,6 +43,55 @@ Pebble.addEventListener('appmessage', function (event) {
 });
 ```
 
+## Use the plugins of the Pebble app
+
+Version 2.0 and newer of the Pebble app has
+[plugins](https://developer.repebble.com/guides/plugins/): the weather, the
+calendar, the phone's battery and whatever else the user installed. An app that
+shows the weather needs no weather service or API key of its own. Plugins are
+read in JavaScript, which sends the watch what it needs:
+
+```javascript
+Pebble.addEventListener('ready', function () {
+  Pebble.subscribeToSource({
+    category: 'weather',
+    item: 'location',
+    properties: ['temperature'],
+    onData: function (update) {
+      // The first is the user's first weather location. Anything can be missing.
+      var here = update.instances[0];
+      var temperature = here && here.properties.temperature;
+      if (!temperature || !temperature.numericValue) return;
+      var degrees = temperature.numericValue.value;
+      if (temperature.numericValue.unit === '°F') degrees = (degrees - 32) * 5 / 9;
+      Pebble.sendAppMessage({Temperature: Math.round(degrees)});
+    },
+    onError: function (error) {
+      console.log('No weather: ' + error.code);
+    }
+  });
+});
+```
+
+`onData` runs at once and whenever the weather changes, so the watch does not
+have to ask. In older versions of the Pebble app `Pebble.subscribeToSource` is
+missing; check for it if your app has to work there.
+
+Say in the `"pebble"` part of `package.json` what the app reads. The weather
+needs `Location`:
+
+```json
+"usesPermissions": [
+  {"name": "Location", "reason": "To show the weather where you are", "required": true}
+]
+```
+
+The emulator allows everything and has sample data. An app can also have a
+plugin of its own, for other apps to read: add its `"plugin"` part to
+`package.json` as the
+[guide](https://developer.repebble.com/guides/plugins/preview/#writing-a-plugin)
+says. Nothing in `wscript` has to change.
+
 ## Choose the sizes
 
 ``Phone/open(inbox:outbox:onReceive:)`` takes memory for the largest message each
