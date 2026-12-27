@@ -35,6 +35,9 @@ use of other parts adds to the code:
   for its text. For other text, give a `capacity` that fits it.
 - Open ``Phone`` with the sizes your messages need. That memory is taken all the
   time.
+- Work out positions from ``Platform/screenWidth`` and ``Platform/screenHeight``
+  in place of `window.bounds`. The build then knows them, and puts in the results
+  rather than the code.
 - A ``VectorImage`` is often much smaller than a ``Bitmap``.
 
 ## Save battery

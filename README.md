@@ -67,7 +67,7 @@ the weather and more.
 | Storage | `Storage.set(1, 42)`, `Storage.int(1)`, `Storage.set(2, value: settings)` for a struct |
 | Phone | `Phone.open { message in }`, `Phone.send { $0.set(key, 1) }`, `Phone.isConnected` |
 | Watch | `Battery`, `Health`, `Accelerometer.onTap`, `QuickView` |
-| Other | `Platform.isRound`, `print("message")`, `log("message")` |
+| Other | `Platform.isRound`, `Platform.screenWidth`, `print("message")`, `log("message")` |
 
 What these create is freed when nothing uses it any more. A window stays while
 it is pushed.

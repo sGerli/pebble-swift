@@ -18,4 +18,11 @@ public enum Platform {
     false
     #endif
   }
+
+  /// How wide the screen is, in pixels. This is known when building, so positions
+  /// made from it take less memory than ones made from `window.bounds`.
+  public static var screenWidth: Int { Int(pebble_swift_screen_width) }
+
+  /// How high the screen is, in pixels, with what Timeline Quick View may cover.
+  public static var screenHeight: Int { Int(pebble_swift_screen_height) }
 }

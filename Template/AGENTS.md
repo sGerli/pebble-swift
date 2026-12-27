@@ -83,8 +83,8 @@ import Pebble
   `GColor8.red`.
 - **Resources** are listed in `package.json` and used by their C name:
   `Bitmap(resource: RESOURCE_ID_LOGO)`, `Font(resource: RESOURCE_ID_MY_FONT)`.
-- **Watches differ in size, shape and colour.** Lay out from `window.bounds`,
-  not fixed numbers. Use `Platform.isRound` and `Platform.isColor`, or
+- **Watches differ in size, shape and colour.** Lay out from
+  `Platform.screenWidth` and `Platform.screenHeight`, not fixed numbers. Use `Platform.isRound` and `Platform.isColor`, or
   `#if PBL_ROUND` and `#if PBL_COLOR`. Check every watch in `targetPlatforms`.
 - **Save the battery.** Use `Clock.everyMinute` unless seconds are shown.
 - A watchface gets no button clicks.
