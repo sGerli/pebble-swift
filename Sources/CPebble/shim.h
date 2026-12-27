@@ -3,7 +3,14 @@
 // The installed SDK's header, with the app's resource IDs and message keys.
 #include <pebble.h>
 
-// What Swift cannot import from C: variadic functions.
+// What Swift cannot import from C: defines that the build passes to the compiler.
+
+enum {
+  pebble_swift_screen_width = PBL_DISPLAY_WIDTH,
+  pebble_swift_screen_height = PBL_DISPLAY_HEIGHT,
+};
+
+// Variadic functions.
 
 static inline void pebble_swift_log(uint8_t level, const char *file, int line,
                                     const char *message) {

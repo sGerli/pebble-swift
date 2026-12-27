@@ -30,6 +30,8 @@ import Pebble
     check("system font", Font.bitham42Bold.raw != nil)
     check("fonts differ", Font.gothic14.raw != Font.gothic28Bold.raw)
 
+    let screen = Window().bounds.size
+    check("screen size", screen == GSize(width: Platform.screenWidth, height: Platform.screenHeight))
     #if PBL_ROUND
     check("round", Platform.isRound)
     #else
